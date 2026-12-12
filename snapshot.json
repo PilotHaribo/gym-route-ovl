@@ -1,0 +1,516 @@
+{
+  "routes": {
+    "Default": [
+      {
+        "name": "Olivine",
+        "region": "Johto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Eruption + Assurance",
+          "Vs. Metagross: X Special on Typhlosion turn 1"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Goldenrod",
+        "region": "Johto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Eruption + Hyper Voice",
+          "Vs. Cincinno: U-Turn Cinncino into Weezing Assurance",
+          "Note: Lead with Typhlosion on the left side"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Violet",
+        "region": "Johto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Blizzard",
+          "Vs. Pelipper: Water Spout + Ice Beam",
+          "Vs. Pidgeot: X Speed on Vanilluxe turn 1",
+          "Note (5.4%): If burned on Blastoise, remove status after battle",
+          "Blastoise to Choice Specs"
+        ],
+        "leads": [
+          "Blastoise",
+          "Vanilluxe"
+        ],
+        "before": []
+      },
+      {
+        "name": "Azalea",
+        "region": "Johto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Assurance",
+          "Vs. Scyther: Water Spout + Incinerate"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Blackthorn",
+        "region": "Johto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Explosion",
+          "then Blizzard + Hyper Voice",
+          "Vs. Blastoise: Fake Out Blastoise",
+          "[Heal #1]"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Cianwood",
+        "region": "Johto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + X Special on Blastoise with Meloetta",
+          "then Water Spout + Psyshock target Poliwrath / Donphan",
+          "Vs. Poliwrath: Psyshock Poliwrath. X Special on Blastoise turn 2",
+          "Vs. Granbull: X Special on Meloetta + Hyper Voice. Then Dark Pulse"
+        ],
+        "leads": [
+          "Blastoise",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Saffron",
+        "region": "Kanto",
+        "note": "",
+        "star": true,
+        "lines": [
+          "Water Spout + Eruption",
+          "Vs. Swoobat: Dark Pulse + Eruption",
+          "Vs. Sygilyph: Dark Pulse + Eruption. Switch Typhlosion to anyone turn 4",
+          "Vs. Metagross: Self X Speed on Blastoise turn 1",
+          "Vs. Wobbuffet: X Special on Blastoise turn 1, X Speed on Typhlosion turn 2",
+          "Note: Extends to 4 turns when Furret."
+        ],
+        "leads": [
+          "Blastoise",
+          "Typhlosion"
+        ],
+        "before": []
+      },
+      {
+        "name": "Celadon",
+        "region": "Kanto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Explosion",
+          "then Eruption + Hyper Voice",
+          "Vs. Victreebel: then Eruption + Psyshock target Blissey & Cradily"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Fuchsia",
+        "region": "Kanto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Eruption + Psyshock target Tentacruel / Beedrill / Ariados / Poison Types",
+          "Vs. Nidoqueen (Zoroark):",
+          "Eruption + X Speed on Typhlosion",
+          "Eruption + Hyper Voice",
+          "Blizzard / X Special on Meloetta + Hyper Voice",
+          "Vs. Nidoqueen (Real):",
+          "Eruption + X Speed on Typhlosion",
+          "Eruption + U-Turn Gengar into Vanilluxe",
+          "Eruption + Blizzard",
+          "Note: Pay attention to targeting. Do not click Psyshock into a Dark type",
+          "Note: Lead with Typhlosion on the left side",
+          "[Heal #2]",
+          "Blastoise to Choice Scarf",
+          "Typhlosion to Choice Scarf"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Cinnabar",
+        "region": "Kanto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Lead Weezing switch to Vanilluxe Blizzard",
+          "Vs. Moltres: X Special on Blastoise turn 1, then Assurance"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Vermilion",
+        "region": "Kanto",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Eruption + Hyper Voice",
+          "Vs. Politoed: X Special on Meloetta turn 1, then Swift"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Mauville",
+        "region": "Hoenn",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Eruption + Hyper Voice"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Lavaridge",
+        "region": "Hoenn",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Rain Dance",
+          "Vs. Houndoom: Water Spout + Hyper Voice",
+          "Vs. Lv. 85 Arcanine: Switch Vanilluxe to Meloetta Helping Hand turn 2",
+          "[Leppa on Water Spout]"
+        ],
+        "leads": [
+          "Blastoise",
+          "Vanilluxe"
+        ],
+        "before": []
+      },
+      {
+        "name": "Dewford",
+        "region": "Hoenn",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Blizzard",
+          "Vs. Hitmontop & Staraptor: X Special on Blastoise turn 1"
+        ],
+        "leads": [
+          "Blastoise",
+          "Vanilluxe"
+        ],
+        "before": []
+      },
+      {
+        "name": "Rustboro",
+        "region": "Hoenn",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Assurance",
+          "Typhlosion to Choice Specs"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Fortree",
+        "region": "Hoenn",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Explosion",
+          "Then Eruption + Hyper Voice",
+          "Vs. Swellow: Fake Out Swellow + Explosion. Then Blizzard + Hyper Voice",
+          "[Heal #3]"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Oreburgh",
+        "region": "Sinnoh",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Assurance",
+          "Vs. Tyranitar AND Excadrill: X Special on Blastoise turn 1",
+          "Vs. Probopass: Switch Weezing to Vanilluxe Blizzard"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Sunyshore",
+        "region": "Sinnoh",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Hyper Voice",
+          "Vs. Jolteon: Water Spout + Helping Hand",
+          "Vs. Lanturn: X Special on Meloetta turn 1"
+        ],
+        "leads": [
+          "Blastoise",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Veilstone",
+        "region": "Sinnoh",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Eruption + Helping Hand",
+          "Vs. Mienshao: Switch Meloetta into Vanilluxe Hyper Voice",
+          "Vs. Infernape: Eruption + Psyshock target Dragonite"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Eterna",
+        "region": "Sinnoh",
+        "note": "",
+        "star": true,
+        "lines": [
+          "Incinerate + Hyper Voice",
+          "Vs. Roserade: Eruption + Hyper Voice",
+          "Vs. Ninetales: Switch Meloetta to Weezing Assurance turn 2",
+          "RNG (0.15%): Roll on Milotic"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Pastoria",
+        "region": "Sinnoh",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Fake Out target Sharpedo / Poliwrath + Explosion",
+          "then Eruption + Hyper Voice",
+          "Vs. Sharpedo AND Gyarados: X Special on Meloetta turn 2",
+          "[Heal #4]"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Castelia",
+        "region": "Unova",
+        "note": "",
+        "star": true,
+        "lines": [
+          "Water Spout + Blizzard",
+          "RNG (2.8%): If Blastoise hurt, potion after battle"
+        ],
+        "leads": [
+          "Blastoise",
+          "Vanilluxe"
+        ],
+        "before": []
+      },
+      {
+        "name": "Striaton Fire",
+        "region": "Unova",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Helping Hand",
+          "Vs. Ninetales: Water Spout + Hyper Voice"
+        ],
+        "leads": [
+          "Blastoise",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Striaton Grass",
+        "region": "Unova",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Incinerate + Hyper Voice"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Striaton Water",
+        "region": "Unova",
+        "note": "",
+        "star": true,
+        "lines": [
+          "Eruption + Hyper Voice",
+          "Vs. Floatzel: Switch Typhlosion to Vanilluxe Hyper Voice"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Opelucid",
+        "region": "Unova",
+        "note": "testing",
+        "star": true,
+        "lines": [
+          "Eruption + Blizzard",
+          "Vs. Hydreigon: X Special on Vanilluxe turn 1",
+          "If Vanilluxe dies: Blastoise Blizzard",
+          "If Typhlosion dies: Meloetta Hyper Voice",
+          "[Heal #5]"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Vanilluxe"
+        ],
+        "before": []
+      },
+      {
+        "name": "Mistralton",
+        "region": "Unova",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Water Spout + Blizzard",
+          "Vs. Unfezant: Water Spout + Hyper Voice",
+          "Blastoise to Covert Cloak"
+        ],
+        "leads": [
+          "Blastoise",
+          "Vanilluxe"
+        ],
+        "before": []
+      },
+      {
+        "name": "Driftveil",
+        "region": "Unova",
+        "note": "",
+        "star": true,
+        "lines": [
+          "Water Spout + Rain Dance",
+          "Vs. Torterra: Water Spout + Assurance",
+          "Vs. Sableye: X Special on Blastoise turn 1. Then Assurance"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      },
+      {
+        "name": "Icirrus",
+        "region": "Unova",
+        "note": "",
+        "star": true,
+        "lines": [
+          "Eruption + X Accuracy on Typhlosion with Meloetta",
+          "then Eruption + Hyper Voice",
+          "Vs. Beartic: Eruption + Hyper Voice. X Accuracy on Typhlosion turn 2",
+          "RNG: Sometimes Beartic Aqua Jet on Typhlosion. High defense IVs help. Heal or skip next gyms"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Nimbasa",
+        "region": "Unova",
+        "note": "",
+        "star": false,
+        "lines": [
+          "Eruption + Hyper Voice",
+          "Vs. Galvantula: Swift + Hyper Voice",
+          "Vs. Emolga / Stunfisk: Incinerate + Hyper Voice",
+          "RNG (20%): Damage on Typhlosion. Heal or skip next gym"
+        ],
+        "leads": [
+          "Typhlosion",
+          "Meloetta"
+        ],
+        "before": []
+      },
+      {
+        "name": "Nacrene",
+        "region": "Unova",
+        "note": "optional, or do Cynthia / Morimoto",
+        "star": true,
+        "lines": [
+          "Water Spout + Explosion",
+          "then Eruption + Hyper Voice",
+          "Vs. Stantler: X Special on Blastoise turn 1. Explosion turn 2 Psyshock Blissey"
+        ],
+        "leads": [
+          "Blastoise",
+          "Weezing"
+        ],
+        "before": []
+      }
+    ]
+  },
+  "at": 1797077563
+}

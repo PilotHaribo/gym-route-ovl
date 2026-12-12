@@ -1,0 +1,891 @@
+"""Starry Route — companion overlay. Run with Python 3.12 and PySide6."""
+import os
+import sys
+import re
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from html import escape
+from pathlib import Path
+from route import ROOT, HOME, URL, LEADERS, Detector, download, load, save, upcoming, city
+
+WIN = sys.platform=="win32"
+if WIN and (ROOT/"Runtime"/"PySide6").exists():
+    libs = ROOT/"Runtime"/"PySide6"
+    os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(libs/"plugins"/"platforms")
+    dll_path = os.add_dll_directory(str(libs))
+from PySide6.QtCore import Qt, QPoint, QRect, QTimer, QSize, QUrl
+from PySide6.QtGui import (QColor, QPainter, QPolygon, QLinearGradient, QFont,
+                           QIcon, QPixmap, QImage, QDesktopServices, QCursor)
+from PySide6.QtWidgets import (QWidget, QFrame, QVBoxLayout, QHBoxLayout, QApplication,
+    QPushButton, QLabel, QScrollArea, QMenu, QSizePolicy, QProgressBar, QAbstractButton)
+from vision import recognize
+from route import PDF_MODE, destination
+
+MINT="#70edd1"
+TEXT="#f2f6ff"
+DIM="#a0b0c9"
+GOLD="#ffcf82"
+EDGE="#28354b"
+BASE="#101726"
+PANEL="#1a263b"
+ITEM=re.compile(r"^\w+ to (?:Choice |Life Orb|Wide Lens|Covert Cloak)")
+TITLES={"Default":"Starry Dance", PDF_MODE:PDF_MODE}
+
+def marked(s,full=False):
+    return (s["name"] if full else city(s))+(" ★" if s["star"] else "")
+
+def reminder(line,before=False):
+    raw=line.strip("[]")
+    prefix="<span style='color:#a0b0c9'>Before   ·   </span>" if before else ""
+    note=re.match(r"^(Note:?)(.*)$",raw)
+    if note:
+        body="<b style='color:#ffcf82'>"+note[1]+"</b>"+escape(note[2])
+    elif raw.startswith("RNG"):
+        body=escape(raw)
+    else:
+        body="<b style='color:"+ (MINT if raw.startswith(("Heal","PC Reset")) else GOLD)+"'>"+escape(raw)+"</b>"
+    return label(prefix+body,13,"#efe5d8",400,True,True)
+
+PDF_COLORS={"Arch":"#86e4ff","Heatran":"#ffc174","Blast":"#91b6ff","Typh":"#ff959d","Tork":"#a1e898"}
+
+def pair_html(line):
+    return re.sub(r"\b(Arch|Heatran|Blast|Typh|Tork)\b(?: \([^()]+\))?",lambda m:
+                  f"<span style='color:{PDF_COLORS[m[1]]}'>{m[0]}</span>",escape(line))
+TINT={"Blastoise":"#84baff","Vanilluxe":"#94ebff","Weezing":"#cbb0ff",
+      "Meloetta":"#ffabd4","Typhlosion":"#ff9896"}
+
+# The first two rows are the Olivine leads. Keep the lists available offline.
+STARTING_ITEMS = {
+    # https://pokepast.es/982e0a5290d40564
+    "Default": [
+        ("Typhlosion", "Choice Specs", TINT["Typhlosion"]),
+        ("Weezing", "Choice Band", TINT["Weezing"]),
+        ("Blastoise", "Choice Scarf", TINT["Blastoise"]),
+        ("Meloetta", "Choice Specs", TINT["Meloetta"]),
+        ("Vanilluxe", "Choice Scarf", TINT["Vanilluxe"]),
+    ],
+    # https://pokepast.es/61837e2f18d99656
+    PDF_MODE: [
+        ("Heatran", "Choice Scarf", PDF_COLORS["Heatran"]),
+        ("Typhlosion", "Choice Specs", PDF_COLORS["Typh"]),
+        ("Blastoise", "Choice Scarf", PDF_COLORS["Blast"]),
+        ("Archeops", "Wide Lens", PDF_COLORS["Arch"]),
+        ("Torkoal", "Choice Band", PDF_COLORS["Tork"]),
+    ],
+}
+
+def opening(stop, mode):
+    line=stop["lines"][0]
+    if mode==PDF_MODE:
+        return pair_html(line)
+    left,sep,right=line.partition(" + ")
+    if not sep or len(stop["leads"])!=2:
+        return escape(line)
+    def paint(text,mon):
+        return f"<span style='color:{TINT.get(mon,TEXT)}'>{escape(text)}</span>"
+    first,second=stop["leads"]
+    # A switched-in Pokémon performs the attack at Cinnabar.
+    lead,switch,follow=right.partition(" switch to ")
+    if switch:
+        right_html=paint(lead,second)+switch+paint(follow,follow.split(" ")[0])
+    else:
+        right_html=paint(right,second)
+    return paint(left,first)+" <span style='color:#a0b0c9'>+</span> "+right_html
+
+def font(px,weight=500):
+    f=QFont("Segoe UI" if WIN else "DejaVu Sans")
+    f.setPixelSize(px)
+    f.setWeight(QFont.Weight(weight))
+    return f
+
+def label(text,size=13,color=TEXT,weight=500,wrap=False,rich=False):
+    w=QLabel()
+    w.setTextFormat(Qt.RichText if rich else Qt.PlainText)
+    w.setText(text)
+    w.setFont(font(size,weight))
+    w.setStyleSheet("background:transparent;color:"+color)
+    w.setWordWrap(wrap)
+    if wrap:
+        w.setMinimumWidth(0)
+        w.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+    return w
+
+def layout(owner=None, horizontal=False, pad=0, spacing=0):
+    box=(QHBoxLayout if horizontal else QVBoxLayout)(owner)
+    box.setContentsMargins(*((pad,)*4 if type(pad)==int else pad))
+    box.setSpacing(spacing)
+    return box
+
+def button(text,action,hint="",style="flat",width=None,height=30,size=13):
+    b=QPushButton(text)
+    b.setCursor(Qt.PointingHandCursor)
+    b.setFont(font(size,600))
+    b.setObjectName(style)
+    b.setToolTip(hint)
+    b.setFixedHeight(height)
+    if width:
+        b.setFixedWidth(width)
+    b.clicked.connect(lambda: action())
+    return b
+
+def panel(bg=PANEL,r=10):
+    p=QFrame()
+    p.setObjectName("surface")
+    p.setStyleSheet(f"QFrame#surface{{background:{bg};border-radius:{r}px}}")
+    return p
+
+def star(p,x,y,r,color):
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(color))
+    k=max(1,r//3)
+    p.drawPolygon(QPolygon([QPoint(x+dx,y+dy) for dx,dy in
+        [(0,-r),(k,-k),(r,0),(k,k),(0,r),(-k,k),(-r,0),(-k,-k)]]))
+
+def logo():
+    img=QPixmap(60,60)
+    img.fill(Qt.transparent)
+    p=QPainter(img)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setBrush(QColor("#213b4d"))
+    p.setPen(Qt.NoPen)
+    p.drawRoundedRect(0,0,60,60,16,16)
+    star(p,27,32,23,MINT)
+    star(p,45,14,9,GOLD)
+    p.end()
+    return img
+
+class Banner(QWidget):
+    def __init__(self, stop, index, total, jump):
+        super().__init__()
+        self.jump=jump
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFixedHeight(94)
+        self.setToolTip("Jump to a gym")
+        box=layout(self,pad=(15,10,12,10),spacing=1)
+        top=layout(horizontal=True)
+        top.addWidget(label(f'{stop["region"].upper()}     /     {index+1:02} OF {total:02}',11,MINT,700))
+        top.addStretch()
+        box.addLayout(top)
+        title=escape(city(stop))
+        if stop["star"]:
+            title+=" <span style='font-size:15px;color:#ffcf82'>★</span>"
+        box.addWidget(label(title+"  <span style='font-size:15px'>▾</span>",25,TEXT,700,rich=True))
+        info=LEADERS.get(stop["name"],"Gym")
+        if stop.get("note"):
+            detail=re.sub(r"^optional(?:, (?:or )?)?","",stop["note"],flags=re.I)
+            if detail: info+="   ·   "+detail
+        box.addWidget(label(info,12,"#d1e1fc",500))
+        for child in self.findChildren(QLabel):
+            child.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def mousePressEvent(self,e):
+        if e.button()==Qt.LeftButton:
+            self.jump()
+
+    def paintEvent(self,event):
+        p=QPainter(self)
+        w,h=self.width(),self.height()
+        p.setPen(Qt.NoPen)
+        grad=QLinearGradient(0,0,w,h)
+        grad.setColorAt(0,QColor("#1a3246"))
+        grad.setColorAt(1,QColor("#323665"))
+        p.setBrush(grad)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.drawRoundedRect(self.rect(),12,12)
+        p.setRenderHint(QPainter.Antialiasing,False)
+        p.setClipRect(0,0,w,h-10)
+        for points,color in [
+            ([(0,61),(19,47),(45,64),(84,37),(110,55),(119,52),(170,84)],"#48548b"),
+            ([(0,72),(40,49),(69,68),(81,61),(122,84)],"#26385d"),
+            ([(0,79),(19,65),(32,71),(65,50),(103,78),(125,72),(159,85)],"#202e50")]:
+            p.setBrush(QColor(color))
+            p.drawPolygon(QPolygon([QPoint(w-x,y) for x,y in points+[(points[-1][0],94),(0,94)]]))
+        for x,y,r in [(27,36,3),(58,45,2),(125,36,5),(100,30,2),(152,59,2),(140,17,2),(75,54,2),(166,24,1)]:
+            star(p,w-x,y,r,"#fff2bb" if r>=3 else "#adc1ff")
+        p.end()
+
+class Preview(QAbstractButton):
+    def __init__(self,stops,i,go):
+        super().__init__()
+        s=stops[i]
+        self.setCursor(Qt.PointingHandCursor)
+        self.clicked.connect(lambda:go(i))
+        self.setFixedHeight(51)
+        self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
+        self.setToolTip("\n".join([s["name"]]+s["lines"]))
+        box=layout(self,True,(7,3,7,3),9)
+        num=label(f"{i+1:02}",12,"#a8bdfb",700)
+        num.setAlignment(Qt.AlignCenter)
+        num.setFixedSize(30,30)
+        num.setStyleSheet("color:#b4c7ff;background:#243250;border-radius:8px")
+        box.addWidget(num)
+        details=layout(spacing=2)
+        row=layout(horizontal=True,spacing=7)
+        row.addWidget(label(city(s),14,TEXT,600))
+        if s["star"]:
+            row.addWidget(label("★",13,GOLD,700))
+        if city(s)=="Striaton":
+            row.addWidget(label("·  3 fights",12,DIM,500))
+            for fight in stops:
+                if city(fight)=="Striaton" and fight is not s and fight["star"]:
+                    row.addWidget(label(fight["name"].split()[-1]+" ★",11,GOLD,600))
+        row.addStretch()
+        row.addWidget(label(s["region"].upper(),10,DIM,600))
+        details.addLayout(row)
+        sub=label("",12,DIM)
+        self.line=s["lines"][0]
+        self.sub=sub
+        sub.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+        details.addWidget(sub)
+        box.addLayout(details,1)
+        box.addWidget(label("›",19,DIM))
+        for c in self.findChildren(QLabel):
+            c.setAttribute(Qt.WA_TransparentForMouseEvents)
+    def resizeEvent(self,event):
+        self.sub.setText(self.sub.fontMetrics().elidedText(self.line,Qt.ElideRight,self.width()-81))
+    def paintEvent(self,event):
+        if self.underMouse():
+            p=QPainter(self)
+            p.setBrush(QColor(PANEL))
+            p.setPen(Qt.NoPen)
+            p.drawRoundedRect(self.rect(),8,8)
+            p.end()
+
+class Picker(QWidget):
+    def __init__(self, screen, callback):
+        super().__init__(None,Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.Tool)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setCursor(Qt.CrossCursor)
+        self.setScreen(screen)
+        self.setGeometry(screen.geometry())
+        self.callback=callback
+        self.origin=self.rect2=None
+    def mousePressEvent(self,e):
+        if e.button()!=Qt.LeftButton:
+            self.callback(None)
+        else:
+            self.origin=e.position().toPoint()
+    def mouseMoveEvent(self,e):
+        if self.origin is not None:
+            self.rect2=QRect(self.origin,e.position().toPoint()).normalized().intersected(self.rect())
+            self.update()
+    def mouseReleaseEvent(self,e):
+        if self.origin is None: return
+        self.mouseMoveEvent(e)
+        r=self.rect2
+        if 28<=r.width()<=900 and 9<=r.height()<=180:
+            self.callback([self.screen().name(),r.x(),r.y(),r.width(),r.height()])
+        else:
+            self.origin=self.rect2=None
+            self.update()
+    def keyPressEvent(self,e):
+        if e.key()==Qt.Key_Escape:
+            self.callback(None)
+    def paintEvent(self,e):
+        p=QPainter(self)
+        p.fillRect(self.rect(),QColor(6,10,23,98))
+        r=self.rect2
+        if r:
+            p.setCompositionMode(QPainter.CompositionMode_Clear)
+            p.fillRect(r,Qt.transparent)
+            p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+            p.setPen(QColor(MINT))
+            p.drawRect(r)
+        rect=QRect(0,0,min(630,self.width()),82)
+        rect.moveCenter(self.rect().center())
+        if r and r.intersects(rect):
+            rect.moveTop(20)
+        p.fillRect(rect,QColor(BASE))
+        p.setFont(font(16,600))
+        p.setPen(QColor(MINT))
+        p.drawText(rect.adjusted(0,0,0,-29),Qt.AlignCenter,"Drag around the English city name only")
+        p.setFont(font(12))
+        p.setPen(QColor(TEXT))
+        p.drawText(rect.adjusted(0,28,0,0),Qt.AlignCenter,"Leave room for longer names. One line, up to 900 × 180.   Esc to cancel.")
+        p.end()
+
+CSS="""
+QWidget {color:#eef5ff}
+QPushButton {color:#bed0e6;border:none;border-radius:7px;padding:0 6px;background:transparent}
+QPushButton:hover, QPushButton#soft:hover {background:#2b3d59;color:white}
+QPushButton#soft {background:#1e2b43}
+QPushButton#go {background:#70edd1;color:#102634}
+QPushButton#go:hover {background:#a2ffe7}
+QPushButton#live {background:#19393d;color:#81f1dc}
+QPushButton#live:hover {background:#254f53}
+QPushButton:disabled {color:#5d708a}
+QToolTip {color:#eef4fe;background:#1a263b;border:1px solid #405276;padding:5px}
+QScrollArea {border:0;background:transparent}
+QScrollBar:vertical {width:5px;background:transparent}
+QScrollBar::handle:vertical {background:#405373;border-radius:2px;min-height:20px}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {height:0}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {background:transparent}
+QMenu {background:#152037;border:1px solid #374764;padding:5px;color:#e3efff}
+QMenu::item {padding:6px 20px;border-radius:5px}
+QMenu::item:selected {background:#294264}
+QMenu::item:disabled {color:#94aaca}
+QMenu::separator {height:1px;background:#33435e;margin:5px}
+"""
+
+class Overlay(QWidget):
+    def __init__(self, online=True):
+        super().__init__(None,Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.Window)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setWindowTitle("Starry Route")
+        self.setWindowIcon(QIcon(logo()))
+        self.setFixedWidth(388)
+        self.setStyleSheet(CSS)
+        self.setFont(font(13))
+        self.data=load()
+        self.pdf_steps=json.loads((ROOT/"prehistoric.json").read_text(encoding="utf-8"))
+        try:
+            self.cfg=json.loads((HOME/"settings.json").read_text(encoding="utf-8"))
+            if not isinstance(self.cfg,dict): self.cfg={}
+        except (OSError,ValueError):
+            self.cfg={}
+        self.mode=self.cfg.get("mode","Default")
+        if self.mode not in self.modes(): self.mode="Default"
+        self.smart=self.cfg.get("smart",True)
+        self.transit=False
+        self.positions=self.cfg.get("positions",{})
+        self.positions.pop("Speedrun",None)
+        self.i=self.find(self.cfg.get("gym") if self.cfg.get("mode") in TITLES else self.positions.get(self.mode))
+        self.look=self.cfg.get("look",2)
+        self.fold=False
+        self.setup=True
+        self.box=self.cfg.get("box")
+        self.enabled=bool(self.box and self.cfg.get("enabled",True))
+        self.status="Offline copy"
+        self.warning=""
+        self.scan_note=""
+        self.detector=Detector()
+        self.network=ThreadPoolExecutor(1)
+        self.reader=ThreadPoolExecutor(1)
+        self.fetch=self.read=None
+        self.epoch=0
+        self.pickers=[]
+        self.hotkeys=[]
+        self.setWindowOpacity(self.cfg.get("alpha",1.0))
+        outer=layout(self,pad=(12,7,12,10),spacing=7)
+        bar=layout(horizontal=True,spacing=2)
+        badge=label("")
+        badge.setPixmap(logo().scaled(27,27,Qt.KeepAspectRatio,Qt.SmoothTransformation))
+        bar.addWidget(badge)
+        bar.addSpacing(5)
+        self.brand=label(TITLES[self.mode],15,TEXT,700)
+        bar.addWidget(self.brand)
+        bar.addStretch()
+        self.mini_city=label("",12,MINT,600)
+        bar.addWidget(self.mini_city)
+        self.compact=button("−",self.toggle_fold,"Collapse or expand",width=30,size=18)
+        bar.addWidget(self.compact)
+        bar.addWidget(button("•••",self.menu,"Route, tracking, appearance and sync",width=38))
+        bar.addWidget(button("×",self.close,"Exit",width=30,size=19))
+        outer.addLayout(bar)
+        self.progress=QProgressBar()
+        self.progress.setFixedHeight(3)
+        self.progress.setTextVisible(False)
+        self.progress.setStyleSheet("QProgressBar{background:#24324b;border:0} QProgressBar::chunk{background:#70edd1}")
+        outer.addWidget(self.progress)
+        self.strip=QWidget()
+        strip=layout(self.strip,True,spacing=4)
+        self.tracker=button("",self.track,style="soft",height=28,size=12)
+        strip.addWidget(self.tracker)
+        strip.addStretch()
+        self.syncbtn=button("",self.refresh,"Check for route changes now",height=28,size=11)
+        strip.addWidget(self.syncbtn)
+        outer.addWidget(self.strip)
+        self.scroll=QScrollArea()
+        self.scroll.viewport().setAutoFillBackground(False)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        outer.addWidget(self.scroll)
+        self.mini=label("",14,TEXT,600,True,True)
+        outer.addWidget(self.mini)
+        foot=layout(horizontal=True,spacing=7)
+        self.prev=button("‹  Back",self.backward,"Previous fight","soft",79,35)
+        self.jumpbtn=button("Jump ▾",self.jump,"Choose a gym","soft",80,35)
+        self.next=button("Next  ›",self.forward,"Next fight","go",height=35)
+        for b in (self.prev,self.jumpbtn,self.next): foot.addWidget(b)
+        outer.insertLayout(2,foot)
+        screen=QApplication.primaryScreen().availableGeometry()
+        self.move(*self.cfg.get("pos",[screen.right()-self.width()-24,screen.top()+80]))
+        self.render()
+        if online:
+            self.timer=QTimer(self)
+            self.timer.timeout.connect(self.poll)
+            self.timer.start(100)
+            self.sync_timer=QTimer(self)
+            self.sync_timer.timeout.connect(self.refresh)
+            self.sync_timer.start(300000)
+            self.capture_timer=QTimer(self)
+            self.capture_timer.timeout.connect(self.capture)
+            self.capture_timer.start(550)
+            self.refresh()
+            if WIN:
+                self.register_keys()
+
+    @property
+    def stops(self):
+        if self.mode==PDF_MODE: return self.pdf_steps
+        return self.data["routes"][self.mode]
+
+    def modes(self):
+        return list(TITLES)
+
+    def choose_mode(self,k):
+        if k==self.mode: return
+        name=self.stops[self.i]["name"]
+        self.positions[self.mode]=name
+        self.mode=k
+        self.i=self.find(self.positions.get(k))
+        self.show_setup()
+        if k!=PDF_MODE: self.refresh()
+
+    def toggle_smart(self):
+        self.smart=not self.smart
+        self.reset_scan()
+        self.update_status()
+        self.persist()
+
+    def find(self,name):
+        return next((i for i,s in enumerate(self.stops) if s["name"]==name),0)
+
+    def persist(self):
+        self.positions[self.mode]=self.stops[self.i]["name"]
+        self.cfg.update(smart=self.smart,positions=self.positions)
+        self.cfg.update(mode=self.mode, gym=self.stops[self.i]["name"], look=self.look,
+                        box=self.box, enabled=self.enabled, alpha=self.windowOpacity(),
+                        pos=[self.x(),self.y()])
+        try:
+            save(HOME/"settings.json",self.cfg)
+        except OSError:
+            self.warning="Could not save your settings."
+
+    def show_setup(self):
+        self.setup=True
+        self.reset_scan()
+        self.render()
+        self.persist()
+
+    def render_setup(self):
+        self.progress.setValue(0)
+        self.prev.setText("Resume")
+        self.prev.setEnabled(self.i>0)
+        self.prev.setToolTip("Resume the saved fight" if self.i else "At the first gym")
+        self.next.setText("Start   ·   "+city(self.stops[0])+"   ›")
+        self.next.setToolTip("Start from the first gym")
+        self.mini_city.hide()
+        self.mini.hide()
+        self.strip.hide()
+        self.scroll.show()
+        content=QWidget()
+        box=layout(content,pad=(0,0,3,0),spacing=6)
+        header=layout(horizontal=True,pad=(6,2,6,2))
+        header.addWidget(label("Starting items",18,TEXT,700))
+        header.addStretch()
+        if self.i:
+            header.addWidget(label("Saved  ·  "+self.stops[self.i]["name"],12,DIM,500))
+        box.addLayout(header)
+        card=panel()
+        rows=layout(card,pad=(12,5,12,5),spacing=0)
+        for index,(name,item,color) in enumerate(STARTING_ITEMS[self.mode]):
+            if index:
+                rule=panel("#31405a",0)
+                rule.setFixedHeight(1)
+                rows.addWidget(rule)
+            row=layout(horizontal=True,pad=(0,7,0,7),spacing=7)
+            row.addWidget(label(name,14,color,700))
+            if index<2 and city(self.stops[0])=="Olivine":
+                row.addWidget(label("LEAD",10,DIM,600))
+            row.addStretch()
+            row.addWidget(label(item,14,TEXT,600))
+            rows.addLayout(row)
+        box.addWidget(card)
+        self.fit_content(content,box)
+
+    def render(self):
+        steps=self.stops
+        s=steps[self.i]
+        self.progress.setRange(0,len(steps))
+        self.brand.setText(TITLES[self.mode])
+        self.setWindowTitle(TITLES[self.mode])
+        self.compact.setVisible(not self.setup)
+        if self.setup:
+            self.render_setup()
+            return
+        self.progress.setValue(self.i+1)
+        self.prev.setEnabled(True)
+        self.prev.setText("‹  Back" if self.i else "‹  Items")
+        self.prev.setToolTip("Previous fight" if self.i else "Starting items")
+        self.next.setText("Restart run   ↻" if self.i==len(steps)-1 else "Next fight   ›")
+        self.next.setToolTip("Starting items" if self.i==len(steps)-1 else "Next fight")
+        self.compact.setText("+" if self.fold else "−")
+        self.mini_city.setText(f'{self.i+1:02}  {marked(s,True)}')
+        self.mini_city.setVisible(self.fold)
+        colored=opening(s,self.mode)
+        self.mini.setText(colored)
+        self.mini.setVisible(self.fold)
+        self.strip.setVisible(not self.fold)
+        self.scroll.setVisible(not self.fold)
+        self.update_status()
+        content=QWidget()
+        box=layout(content,pad=(0,0,3,0),spacing=7)
+        box.addWidget(Banner(s,self.i,len(steps),self.jump))
+        if city(s)=="Striaton":
+            tabs=layout(horizontal=True,spacing=5)
+            for i,t in enumerate(steps):
+                if city(t)=="Striaton":
+                    tabs.addWidget(button(t["name"].split()[-1]+(" ★" if t["star"] else ""),lambda n=i:self.go(n),
+                        LEADERS.get(t["name"],""),"live" if i==self.i else "soft",height=27))
+            box.addLayout(tabs)
+        for line in s.get("before",[]):
+            box.addWidget(reminder(line,True))
+        moves=panel()
+        body=layout(moves,pad=(13,11,13,12),spacing=5)
+        if len(s["leads"])==2:
+            lead="  <span style='color:#8190ab'>+</span>  ".join(
+                f"<span style='color:{TINT.get(mon,TEXT)}'>{escape(mon)}</span>" for mon in s["leads"])
+            body.addWidget(label(lead,13,TEXT,600,True,True))
+        body.addWidget(label(colored,16,TEXT,700,True,True))
+        notes=[]
+        first=True
+        for line in s["lines"][1:]:
+            if line.startswith(("[","Note","RNG")) or ITEM.match(line):
+                notes.append(line.strip("[]"))
+                continue
+            if line.startswith(("Vs.","If ")):
+                if first:
+                    rule=panel("#31405a",0)
+                    rule.setFixedHeight(1)
+                    body.addWidget(rule)
+                    first=False
+                left,sep,right=line.partition(":")
+                body.addWidget(label("<b style='color:#adc7ff'>"+escape(left+sep)+"</b>"+escape(right),
+                                     13,"#dae3f5",500,True,True))
+            else:
+                body.addWidget(label(line,13,"#d8e6ff",500,True))
+        box.addWidget(moves)
+        if notes:
+            note=panel("#322b26",9)
+            note_box=layout(note,pad=(12,9,10,9),spacing=4)
+            for line in notes:
+                note_box.addWidget(reminder(line))
+            box.addWidget(note)
+        indices=upcoming(steps,self.i,self.look)
+        if indices:
+            box.addSpacing(2)
+            box.addWidget(label("  UP NEXT",11,DIM,700))
+            previews=layout(spacing=0)
+            for i in indices:
+                previews.addWidget(Preview(steps,i,self.go))
+            box.addLayout(previews)
+        elif self.i==len(steps)-1:
+            box.addWidget(label("  LAST GYM   /   "+TITLES[self.mode].upper(),11,MINT,600))
+        self.fit_content(content,box)
+
+    def fit_content(self,content,box):
+        box.addStretch()
+        self.scroll.setWidget(content)
+        content.setAutoFillBackground(False)
+        content.ensurePolished()
+        wanted=box.totalHeightForWidth(self.width()-24)
+        if wanted<0:
+            wanted=box.sizeHint().height()
+        wanted=max(wanted,content.minimumSizeHint().height(),box.totalHeightForWidth(self.width()-29))
+        scr=QApplication.screenAt(self.pos()+QPoint(36,20)) or QApplication.primaryScreen()
+        area=scr.availableGeometry()
+        # Keep the header and controls under the cursor. Only the bottom edge grows.
+        top=max(area.top(),min(self.y(),area.bottom()-300))
+        chrome=109 if self.setup else 144
+        self.scroll.setFixedHeight(min(max(120,area.bottom()-top+1-chrome),wanted+2))
+        self.scroll.verticalScrollBar().setValue(0)
+        self.layout().invalidate()
+        h=self.layout().totalHeightForWidth(self.width())
+        self.setFixedHeight(h if h>0 else self.layout().sizeHint().height())
+        self.move(max(area.left(), min(self.x(),area.right()-self.width()+1)),top)
+
+    def paintEvent(self,event):
+        p=QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setBrush(QColor(BASE))
+        p.setPen(QColor("#3a485e"))
+        p.drawRoundedRect(self.rect().adjusted(0,0,-1,-1),15,15)
+        p.end()
+
+    def mousePressEvent(self,event):
+        if event.button()==Qt.LeftButton and event.position().y()<44:
+            self.windowHandle().startSystemMove()
+        elif event.button()==Qt.RightButton:
+            self.menu()
+
+    def keyPressEvent(self,event):
+        if event.key()==Qt.Key_Right: self.forward()
+        elif event.key()==Qt.Key_Left: self.backward()
+        elif event.key()==Qt.Key_Space: self.toggle_fold()
+        else: super().keyPressEvent(event)
+
+    def register_keys(self):
+        import ctypes
+        from ctypes import wintypes
+        fn=ctypes.windll.user32.RegisterHotKey
+        fn.argtypes=[wintypes.HWND,ctypes.c_int,wintypes.UINT,wintypes.UINT]
+        for n,key in [(101,0x25),(102,0x27),(103,0x20)]:
+            if fn(int(self.winId()),n,0x4003,key):
+                self.hotkeys.append(n)
+
+    def nativeEvent(self,kind,message):
+        if WIN:
+            from ctypes import wintypes
+            msg=wintypes.MSG.from_address(int(message))
+            if msg.message==0x312 and msg.wParam in self.hotkeys:
+                {101:self.backward,102:self.forward,103:self.toggle_fold}[msg.wParam]()
+                return True,0
+        return False,0
+
+    def closeEvent(self,event):
+        self.persist()
+        if WIN:
+            import ctypes
+            from ctypes import wintypes
+            for n in self.hotkeys:
+                ctypes.windll.user32.UnregisterHotKey(wintypes.HWND(int(self.winId())),n)
+        for p in self.pickers: p.close()
+        self.network.shutdown(wait=False,cancel_futures=True)
+        self.reader.shutdown(wait=False,cancel_futures=True)
+        event.accept()
+
+    def forward(self):
+        if self.setup:
+            self.go(0)
+        elif self.i==len(self.stops)-1:
+            self.show_setup()
+        else:
+            self.go(self.i+1)
+
+    def backward(self):
+        if self.setup:
+            if self.i: self.go(self.i)
+        elif self.i==0:
+            self.show_setup()
+        else:
+            self.go(self.i-1)
+
+    def go(self,index,auto=False):
+        if not 0<=index<len(self.stops): return
+        self.setup=False
+        if not auto: self.transit=False
+        if not auto and self.enabled:
+            # Suppress the city currently on screen while the user previews/advances.
+            self.detector.last=self.detector.candidate or self.detector.last
+        self.i=index
+        self.render()
+        self.persist()
+
+    def toggle_fold(self):
+        if self.setup: return
+        self.fold=not self.fold
+        self.render()
+
+    def jump(self):
+        menu=QMenu(self)
+        menu.addAction("Starting items").triggered.connect(self.show_setup)
+        menu.addSeparator()
+        group=None
+        for i,s in enumerate(self.stops):
+            if s["region"]!=group:
+                group=s["region"]
+                sub=menu.addMenu(group)
+            act=sub.addAction(f'{i+1:02}   {marked(s,True)}')
+            act.setCheckable(True)
+            act.setChecked(not self.setup and i==self.i)
+            act.triggered.connect(lambda checked=False,n=i:self.go(n))
+        menu.exec(QCursor.pos())
+        menu.deleteLater()
+
+    def menu(self):
+        m=QMenu(self)
+        def option(menu,text,fn,checked=None):
+            a=menu.addAction(text)
+            if checked is not None:
+                a.setCheckable(True)
+                a.setChecked(checked)
+            a.triggered.connect(lambda checked=False:fn())
+        def info(text):
+            m.addAction(text).setEnabled(False)
+        def count(n):
+            self.look=n
+            self.render()
+            self.persist()
+        def alpha(a):
+            self.setWindowOpacity(a)
+            self.persist()
+        sub=m.addMenu("Route   ·   "+TITLES[self.mode])
+        for k in self.modes():
+            option(sub,TITLES[k],lambda k=k:self.choose_mode(k),self.mode==k)
+        option(m,"Smart port transfers",self.toggle_smart,self.smart)
+        option(m,"Starting items / restart",self.show_setup)
+        sub=m.addMenu("Upcoming cities   ·   "+str(self.look))
+        for n in range(6):
+            option(sub,str(n),lambda n=n:count(n),self.look==n)
+        sub=m.addMenu("Opacity")
+        for a in [1,.9,.8,.7,.6]:
+            option(sub,f"{int(a*100)}%",lambda a=a:alpha(a),abs(self.windowOpacity()-a)<.01)
+        m.addSeparator()
+        option(m,"Select city label…",self.select)
+        if self.box:
+            option(m,"Pause tracking" if self.enabled else "Resume tracking",self.track)
+        if self.scan_note: info("Last scan   ·   "+self.scan_note[:38])
+        if WIN:
+            info("Ctrl + Alt   ·   "+"  ".join(k for n,k in [(101,"←"),(102,"→"),(103,"Space")] if n in self.hotkeys))
+        m.addSeparator()
+        if self.mode==PDF_MODE:
+            option(m,"Open Prehistoric 5 PDF",self.open_pdf)
+        else:
+            info("Route data   ·   "+time.strftime("%d %b %Y, %H:%M",time.localtime(self.data["at"])))
+            if self.warning: info(self.warning[:66])
+            option(m,"Refresh now",self.refresh)
+            option(m,"Open Delibird’s guide",lambda:QDesktopServices.openUrl(QUrl(URL)))
+        option(m,"How to use",lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(ROOT/"README.txt"))))
+        m.exec(QCursor.pos())
+        m.deleteLater()
+
+    def update_status(self):
+        title="Select city label" if not self.box else "Resume tracking"
+        if self.enabled:
+            title="●  "+(self.problem or (self.detector.last if self.detector.candidate else None) or "Scanning…")
+            if self.transit and self.detector.candidate and not self.problem:
+                title+="  ·  Transit"
+        self.tracker.setText(title)
+        self.tracker.setToolTip(("Pause tracking   ·   "+self.scan_note) if self.enabled else
+                               "Select the location text in PokeMMO" if not self.box else "Resume automatic detection")
+        self.tracker.setObjectName("live" if self.enabled and not self.problem else "soft")
+        self.tracker.style().unpolish(self.tracker)
+        self.tracker.style().polish(self.tracker)
+        if self.mode==PDF_MODE:
+            self.syncbtn.setText("Open PDF  ↗")
+            self.syncbtn.setToolTip("Open the included Prehistoric 5 guide")
+        else:
+            self.syncbtn.setText("↻  "+self.status)
+            self.syncbtn.setToolTip(self.warning or "Click to refresh. Checks every five minutes.")
+
+    problem=""
+    def reset_scan(self):
+        self.transit=False
+        self.epoch+=1
+        self.detector=Detector()
+        self.scan_note=self.problem=""
+
+    def track(self):
+        if not self.box:
+            self.select()
+            return
+        self.enabled=not self.enabled
+        self.reset_scan()
+        self.update_status()
+        self.persist()
+
+    def select(self):
+        if self.pickers: return
+        self.epoch+=1
+        for screen in QApplication.screens():
+            p=Picker(screen,self.finish_select)
+            self.pickers.append(p)
+            p.show()
+            p.raise_()
+            p.activateWindow()
+        self.hide()
+
+    def finish_select(self,r):
+        self.show()
+        for p in self.pickers:
+            p.hide()
+            p.deleteLater()
+        self.pickers.clear()
+        if r:
+            self.box=r
+            self.enabled=True
+            self.reset_scan()
+            self.persist()
+        self.update_status()
+
+    def capture(self):
+        if self.setup or not self.enabled or self.read or self.pickers or QApplication.activePopupWidget(): return
+        name,x,y,w,h=self.box
+        scr=next((s for s in QApplication.screens() if s.name()==name),None)
+        if not scr or not QRect(QPoint(),scr.size()).contains(QRect(x,y,w,h)):
+            self.problem="Reselect label"
+        elif not self.isMinimized() and self.geometry().intersects(QRect(x,y,w,h).translated(scr.geometry().topLeft())):
+            self.problem="Move overlay"
+        else:
+            img=scr.grabWindow(0,x,y,w,h).toImage().convertToFormat(QImage.Format_RGB888)
+            if img.isNull():
+                self.problem="Capture blocked"
+            else:
+                self.problem=""
+                pixels=(bytes(img.constBits()),img.width(),img.height(),img.bytesPerLine())
+                towns=list(dict.fromkeys(city(s) for s in self.stops))
+                self.read=self.reader.submit(recognize,pixels,towns)
+                self.read_epoch=self.epoch
+        if self.problem:
+            self.scan_note=self.problem
+            self.detector.observe(None)
+            self.update_status()
+
+    def open_pdf(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(ROOT/"Prehistoric 5.pdf")))
+
+    def refresh(self):
+        if self.mode==PDF_MODE: return
+        if self.fetch: return
+        self.status="Checking…"
+        self.fetch=self.network.submit(download)
+        self.update_status()
+
+    def poll(self):
+        if self.fetch and self.fetch.done():
+            try:
+                fresh=self.fetch.result()
+                if self.mode!=PDF_MODE and self.mode not in fresh["routes"]: raise ValueError("Selected route missing")
+                name=self.stops[self.i]["name"]
+                changed=fresh["routes"]!=self.data["routes"]
+                self.data=fresh
+                self.status="Live  "+time.strftime("%H:%M")
+                self.warning=""
+                if changed and self.mode!=PDF_MODE:
+                    self.reset_scan()
+                    self.i=self.find(name)
+                    self.render()
+                    self.persist()
+                try: save(HOME/"route.json",fresh)
+                except OSError: self.warning="Sync succeeded, but the cache could not be saved."
+            except Exception as e:
+                self.status="Saved route"
+                self.warning="Using saved route. "+str(e)[:90]
+            self.fetch=None
+            self.update_status()
+        if self.read and self.read.done():
+            try:
+                if self.read_epoch==self.epoch and self.enabled and not self.setup:
+                    town,self.scan_note=self.read.result()
+                    self.scan_note=self.scan_note or "No text found"
+                    new=self.detector.observe(town)
+                    if new:
+                        target,self.transit=destination(self.stops,self.i,new,self.smart)
+                        if target!=self.i: self.go(target,True)
+            except Exception as e:
+                self.problem="OCR error"
+                self.scan_note=str(e)[:100]
+            self.read=None
+            self.update_status()
+
+def main():
+    app=QApplication(sys.argv)
+    app.setApplicationName("Starry Route")
+    window=Overlay()
+    window.show()
+    return app.exec()
+
+if __name__=="__main__":
+    sys.exit(main())

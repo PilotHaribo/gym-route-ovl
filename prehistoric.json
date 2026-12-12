@@ -1,0 +1,357 @@
+[
+  {
+    "name": "Olivine",
+    "region": "Johto",
+    "lines": [
+      "Heatran (Plume) + Typh",
+      "If Blastoise appears: Swap Heatran → Tork (HH).",
+      "If Rapidash appears: Swap Heatran → Tork (Explosion).",
+      "Note: If you explode, heal before Goldenrod or skip it."
+    ],
+    "leads": [],
+    "before": [
+      "Optional RED → logout to skip animation"
+    ],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Goldenrod",
+    "region": "Johto",
+    "lines": [
+      "Heatran + Blast",
+      "Note: Put Heatran on the left, above Blastoise in the team order.",
+      "Note: If Heatran takes damage, continue."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Violet",
+    "region": "Johto",
+    "lines": [
+      "Heatran + Blast",
+      "Note: Continue even if Heatran and Blast take damage.",
+      "[PC Reset]"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Mahogany",
+    "region": "Johto",
+    "lines": [
+      "Heatran (Plume) + Typh",
+      "If frozen by Blizzard: Use Ice Heal on the frozen Pokémon’s turn."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Azalea",
+    "region": "Johto",
+    "lines": [
+      "Heatran + Typh (Plume)",
+      "If sand appears: Swap Typh → Tork (HH).",
+      "Note: If Heatran takes damage, continue."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Cianwood",
+    "region": "Johto",
+    "note": "",
+    "star": false,
+    "leads": [],
+    "before": [],
+    "lines": [
+      "Tork + Blast",
+      "Then Heatran (Plume) + Typh.",
+      "Note: Watch for Rock Slide flinches on turn 1.",
+      "[PC Reset]"
+    ]
+  },
+  {
+    "name": "Lavaridge",
+    "region": "Hoenn",
+    "lines": [
+      "Arch + Blast"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Mauville",
+    "region": "Hoenn",
+    "lines": [
+      "Arch + Heatran"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Fortree",
+    "region": "Hoenn",
+    "lines": [
+      "Arch + Typh",
+      "If rain: Swap Arch → Tork (HH).",
+      "If Arch faints: Bring in Heatran (Plume). Continue without a PC heal.",
+      "Note: If Thunder paralyzes Tork, use Paralyze Heal after the gym or heal at the PC."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Dewford",
+    "region": "Hoenn",
+    "lines": [
+      "Heatran + Blast"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Petalburg",
+    "region": "Hoenn",
+    "lines": [
+      "Tork + Blast",
+      "Then Heatran (Plume) + Typh.",
+      "If Chansey on turn 1: After Explosion use Heatran (Plume) + Typh (Plume).",
+      "[PC Reset]"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Castelia",
+    "region": "Unova",
+    "lines": [
+      "Blast + Heatran",
+      "Note: If the Accelgor team hurts you, heal here."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Nimbasa",
+    "region": "Unova",
+    "lines": [
+      "Blast + Heatran",
+      "Note: If Heatran takes damage, continue."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Driftveil",
+    "region": "Unova",
+    "lines": [
+      "Tork + Arch",
+      "Then Heatran (Plume) + Typh.",
+      "[PC Reset]"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Striaton Fire",
+    "region": "Unova",
+    "lines": [
+      "Blast + Arch"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Striaton Grass",
+    "region": "Unova",
+    "lines": [
+      "Heatran + Typh (Plume)"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Striaton Water",
+    "region": "Unova",
+    "lines": [
+      "Tork (HH) + Typh",
+      "Note: PC Reset if Blastoise was hurt by the Fire leader."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Mistralton",
+    "region": "Unova",
+    "lines": [
+      "Blast + Heatran",
+      "If Eject Button triggers: Attack through it.",
+      "Note: If Heatran or Typh faints, PC Reset now, continue and skip the next PC Reset."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Icirrus",
+    "region": "Unova",
+    "lines": [
+      "Typh (Plume) + Heatran (Plume)",
+      "If frozen by Blizzard: Use Ice Heal on the frozen Pokémon’s turn."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Opelucid",
+    "optional": true,
+    "region": "Unova",
+    "lines": [
+      "Tork + Arch (Tailwind)",
+      "Then Typh + Heatran (Plume).",
+      "[PC Reset]"
+    ],
+    "leads": [],
+    "before": [],
+    "star": true,
+    "note": ""
+  },
+  {
+    "name": "Vermilion",
+    "region": "Kanto",
+    "lines": [
+      "Heatran (Plume) + Typh",
+      "If rain lead: Swap Heatran → Tork (HH).",
+      "If Electrode leads: Heatran + Typh (Plume)."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Pewter",
+    "region": "Kanto",
+    "lines": [
+      "Blast + Arch",
+      "If Arch faints: Replace with Heatran.",
+      "If Toxicroak: Turn 1 swap Blast → Heatran (Plume). Arch may faint.",
+      "Turn 2 vs. Toxicroak — Heatran (Plume) + Typh (Plume)."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Cerulean",
+    "region": "Kanto",
+    "lines": [
+      "Tork + Arch or Blast",
+      "Then Heatran (Plume) + Typh."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Celadon",
+    "region": "Kanto",
+    "lines": [
+      "Heatran + Typh (Plume)",
+      "[PC Reset]"
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Veilstone",
+    "region": "Sinnoh",
+    "lines": [
+      "Arch + Typh",
+      "Note: If Arch is hurt, continue or heal for safety. Heal if KO’d."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Eterna",
+    "region": "Sinnoh",
+    "lines": [
+      "Arch + Heatran",
+      "Replace Typh if needed.",
+      "Note: If Arch is below 50%, heal after the fight."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Sunyshore",
+    "region": "Sinnoh",
+    "lines": [
+      "Arch + Blast",
+      "If Lanturn leads: Swap Blast → Tork (HH).",
+      "Replace Typh when possible. Use Explosion on Tork when Galvantula comes out.",
+      "Note: After that Explosion, skip Pastoria or heal and do it if time allows."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  },
+  {
+    "name": "Pastoria",
+    "region": "Sinnoh",
+    "lines": [
+      "Tork + Arch",
+      "Then Heatran (Plume) + Typh.",
+      "Note: If time allows, fight PI Carlos near Veilstone ($9,000 on coin). See the map on page 8."
+    ],
+    "leads": [],
+    "before": [],
+    "star": false,
+    "note": ""
+  }
+]

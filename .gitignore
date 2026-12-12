@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+Runtime/
+build/
+dist/
+*.zip
+.starryroute/
+settings.json
+route.json
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
