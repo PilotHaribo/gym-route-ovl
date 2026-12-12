@@ -10,4 +10,4 @@ except Exception:
         raise
     ctypes.windll.user32.MessageBoxW(None,
         "Extract the full ZIP to a local folder before running the launcher.\n\n"
-        +traceback.format_exc()[-1200:], "Starry Route could not start", 16)
+        +traceback.format_exc()[-1200:], "gym-route-ovl could not start", 16)

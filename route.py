@@ -9,7 +9,10 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
-HOME = Path.home() / ".starryroute"
+APP_NAME = "gym-route-ovl"
+VERSION = "1.4"
+HOME = Path.home() / ("." + APP_NAME)
+LEGACY_HOME = Path.home() / ".starryroute"
 URL = "https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub"
 REGIONS = {"Kanto", "Johto", "Hoenn", "Sinnoh", "Unova"}
 COLORS = {"#e06666":"Typhlosion","#8e7cc3":"Weezing","#3c78d8":"Blastoise",
@@ -162,7 +165,7 @@ def parse(source):
     return validate(dict(routes=routes,at=int(time.time())))
 
 def download():
-    req = Request(URL,headers={"User-Agent":"StarryRoute/1.3", "Cache-Control":"no-cache"})
+    req = Request(URL,headers={"User-Agent":f"{APP_NAME}/{VERSION}", "Cache-Control":"no-cache"})
     with urlopen(req, timeout=12) as res:
         source = res.read(2_000_000).decode("utf-8")
     return parse(source)
@@ -174,7 +177,7 @@ def save(path, data):
     tmp.replace(path)
 
 def load():
-    for path in (HOME/"route.json", ROOT/"snapshot.json"):
+    for path in (HOME/"route.json", LEGACY_HOME/"route.json", ROOT/"snapshot.json"):
         try:
             return validate(json.loads(path.read_text(encoding="utf-8")))
         except (OSError,ValueError,TypeError,KeyError,AttributeError):

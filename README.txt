@@ -1,10 +1,10 @@
-STARRY ROUTE     /     1.3
-A read-only desktop companion for Delibird’s Starry Dance gym reruns.
+gym-route-ovl     /     1.4
+A desktop companion for PokeMMO gym reruns.
 
 START
 
 Windows 10 or 11, x64
-Extract the whole Windows ZIP to a normal folder. Double-click Start Starry Route.cmd.
+Extract the whole Windows ZIP to a normal folder. Double-click gym-route-ovl.cmd.
 The portable package includes Python, Qt, and the English text-recognition model.
 Keep all files together. No administrator access or Google sign-in is needed.
 If startup fails, open a terminal in the extracted folder for diagnostics and run
@@ -100,8 +100,10 @@ The app reads the selected screen area every 550 ms while tracking, even if
 another window is in that spot. Pause before switching tasks. Images and OCR
 text stay in memory and are never uploaded or written to disk by the app.
 Only the route, settings, box coordinates and last selected gym are saved
-under .starryroute in your user home folder. Close the app and delete this
-folder to reset. No input is sent to the game. There is no process or game
+under .gym-route-ovl in your user home folder. When a file is missing, the
+app can read the previous version from .starryroute. To reset preferences,
+close the app and replace .gym-route-ovl/settings.json with an empty JSON
+object ({}). No input is sent to the game. There is no process or game
 memory access. This independent companion is unaffiliated with PokeMMO.
 
 Guide and route content by Delibird and the contributors credited in the guide

@@ -1,4 +1,4 @@
-"""Starry Route — companion overlay. Run with Python 3.12 and PySide6."""
+"""gym-route-ovl — companion overlay. Run with Python 3.12 and PySide6."""
 import os
 import sys
 import re
@@ -7,7 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
-from route import ROOT, HOME, URL, LEADERS, Detector, download, load, save, upcoming, city
+from route import APP_NAME, VERSION, ROOT, HOME, LEGACY_HOME, URL, LEADERS, Detector, download, load, save, upcoming, city
 
 WIN = sys.platform=="win32"
 if WIN and (ROOT/"Runtime"/"PySide6").exists():
@@ -332,15 +332,18 @@ class Overlay(QWidget):
     def __init__(self, online=True):
         super().__init__(None,Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setWindowTitle("Starry Route")
+        self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(logo()))
         self.setFixedWidth(388)
         self.setStyleSheet(CSS)
         self.setFont(font(13))
         self.data=load()
         self.pdf_steps=json.loads((ROOT/"prehistoric.json").read_text(encoding="utf-8"))
+        settings=HOME/"settings.json"
+        if not settings.exists():
+            settings=LEGACY_HOME/"settings.json"
         try:
-            self.cfg=json.loads((HOME/"settings.json").read_text(encoding="utf-8"))
+            self.cfg=json.loads(settings.read_text(encoding="utf-8"))
             if not isinstance(self.cfg,dict): self.cfg={}
         except (OSError,ValueError):
             self.cfg={}
@@ -373,8 +376,10 @@ class Overlay(QWidget):
         badge.setPixmap(logo().scaled(27,27,Qt.KeepAspectRatio,Qt.SmoothTransformation))
         bar.addWidget(badge)
         bar.addSpacing(5)
-        self.brand=label(TITLES[self.mode],15,TEXT,700)
+        self.brand=label(APP_NAME,15,TEXT,700)
         bar.addWidget(self.brand)
+        self.route_title=label("",12,MINT,600)
+        bar.addWidget(self.route_title)
         bar.addStretch()
         self.mini_city=label("",12,MINT,600)
         bar.addWidget(self.mini_city)
@@ -509,8 +514,11 @@ class Overlay(QWidget):
         steps=self.stops
         s=steps[self.i]
         self.progress.setRange(0,len(steps))
-        self.brand.setText(TITLES[self.mode])
-        self.setWindowTitle(TITLES[self.mode])
+        compact=self.fold and not self.setup
+        self.brand.setText(TITLES[self.mode] if compact else APP_NAME)
+        self.route_title.setText("  ·  "+TITLES[self.mode])
+        self.route_title.setVisible(not compact)
+        self.setWindowTitle(f"{APP_NAME} — {TITLES[self.mode]}")
         self.compact.setVisible(not self.setup)
         if self.setup:
             self.render_setup()
@@ -882,7 +890,8 @@ class Overlay(QWidget):
 
 def main():
     app=QApplication(sys.argv)
-    app.setApplicationName("Starry Route")
+    app.setApplicationName(APP_NAME)
+    app.setApplicationVersion(VERSION)
     window=Overlay()
     window.show()
     return app.exec()
