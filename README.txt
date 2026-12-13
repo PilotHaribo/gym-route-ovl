@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.4
+gym-route-ovl     /     1.5.0-alpha.1
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -17,6 +17,18 @@ and run sh start-linux.sh. First run needs internet for the Python packages.
 On Debian or Ubuntu, Qt may need libxcb-cursor0 and the usual X11 libraries.
 Wayland may block screen reading, positioning, or always-on-top behavior.
 Use the manual controls if capture is unavailable.
+
+TWO COLUMNS (EXPERIMENTAL)
+
+Open the three-dot menu and enable Two columns (experimental). Choose a route
+in each header, then Start or Resume each side independently. Each side
+remembers its own gyms and screen region. Select each game's label separately.
+Both labels must stay visible. Drag either header to move the pair together.
+
+Click a panel to focus it for Left, Right and Space. On Windows, Ctrl+Alt
+shortcuts act on the left. Add Shift for the right. Check each panel's
+menu for available shortcuts. Each minus button folds its own panel.
+The × hides one panel. Close both panels exits the overlay.
 
 SET UP AUTOMATIC TRACKING
 

@@ -2,14 +2,21 @@
 
 gym-route-ovl is an always-on-top gym rerun guide for PokeMMO. It reads a selected city label on your screen and shows the current fight, opening moves, conditional plays, and upcoming cities. You can also navigate the entire route manually.
 
-<p>
-  <img src="docs/starting-items.png" width="370" align="top" alt="Starry Dance team and starting items">
-  <img src="docs/castelia.png" width="370" align="top" alt="Castelia moves and upcoming cities">
-</p>
+## Two columns (experimental)
+
+![Independent Starry Dance and Prehistoric 5 runs](docs/two-columns.png)
+
+1. Open the **•••** menu and turn on **Two columns (experimental)**.
+2. Click the route name in each header. Both sides can use the same route, or you can mix Starry Dance and Prehistoric 5.
+3. Start or resume each run. Click **Select city label** on each side and draw a box around the corresponding game’s city name. Keep both labels visible and clear of both panels.
+
+Each side saves its own route, progress, OCR box, tracking preference, preview count and port settings. The panels move together and share opacity. Each has its own compact view. Click **×** to hide that panel or use **Close both panels** to exit.
+
+Arrow keys and Space control the focused panel. On Windows, use Ctrl + Alt with the keys below for the left panel, and add Shift for the right. Each menu lists the global shortcuts Windows allowed the app to register.
 
 ## Get started
 
-Download the ZIP for your platform from [the latest release](https://github.com/PilotHaribo/gym-route-ovl/releases/latest).
+To try two columns, use the experimental ZIP or [run this branch from source](#run-from-source). The [stable release](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) has a separate download.
 
 - **Windows 10 or 11, x64** — Extract the full Windows ZIP and double-click `gym-route-ovl.cmd`. The portable build includes Python and the OCR engine.
 - **Linux, experimental** — Extract the Linux ZIP and run `sh start-linux.sh` from its folder. Use Python 3.12 with venv and an X11 desktop. The first launch downloads dependencies. Wayland may restrict screen capture and overlay placement.

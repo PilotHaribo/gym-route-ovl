@@ -14,7 +14,7 @@ if WIN and (ROOT/"Runtime"/"PySide6").exists():
     libs = ROOT/"Runtime"/"PySide6"
     os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(libs/"plugins"/"platforms")
     dll_path = os.add_dll_directory(str(libs))
-from PySide6.QtCore import Qt, QPoint, QRect, QTimer, QSize, QUrl
+from PySide6.QtCore import Qt, QEvent, QPoint, QRect, QTimer, QSize, QUrl
 from PySide6.QtGui import (QColor, QPainter, QPolygon, QLinearGradient, QFont,
                            QIcon, QPixmap, QImage, QDesktopServices, QCursor)
 from PySide6.QtWidgets import (QWidget, QFrame, QVBoxLayout, QHBoxLayout, QApplication,
@@ -160,11 +160,11 @@ class Banner(QWidget):
         super().__init__()
         self.jump=jump
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(94)
+        self.setFixedHeight(96)
         self.setToolTip("Jump to a gym")
         box=layout(self,pad=(15,10,12,10),spacing=1)
         top=layout(horizontal=True)
-        top.addWidget(label(f'{stop["region"].upper()}     /     {index+1:02} OF {total:02}',11,MINT,700))
+        top.addWidget(label(f'{stop["region"]}    /    {index+1:02} of {total:02}',12,MINT,600))
         top.addStretch()
         box.addLayout(top)
         title=escape(city(stop))
@@ -211,7 +211,7 @@ class Preview(QAbstractButton):
         s=stops[i]
         self.setCursor(Qt.PointingHandCursor)
         self.clicked.connect(lambda:go(i))
-        self.setFixedHeight(51)
+        self.setFixedHeight(52)
         self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
         self.setToolTip("\n".join([s["name"]]+s["lines"]))
         box=layout(self,True,(7,3,7,3),9)
@@ -231,7 +231,7 @@ class Preview(QAbstractButton):
                 if city(fight)=="Striaton" and fight is not s and fight["star"]:
                     row.addWidget(label(fight["name"].split()[-1]+" ★",11,GOLD,600))
         row.addStretch()
-        row.addWidget(label(s["region"].upper(),10,DIM,600))
+        row.addWidget(label(s["region"],12,DIM,500))
         details.addLayout(row)
         sub=label("",12,DIM)
         self.line=s["lines"][0]
@@ -253,13 +253,14 @@ class Preview(QAbstractButton):
             p.end()
 
 class Picker(QWidget):
-    def __init__(self, screen, callback):
+    def __init__(self, screen, callback, side=""):
         super().__init__(None,Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setCursor(Qt.CrossCursor)
         self.setScreen(screen)
         self.setGeometry(screen.geometry())
         self.callback=callback
+        self.prompt = (side + " panel   ·   " if side else "") + "Drag around the English city name only"
         self.origin=self.rect2=None
     def mousePressEvent(self,e):
         if e.button()!=Qt.LeftButton:
@@ -299,7 +300,7 @@ class Picker(QWidget):
         p.fillRect(rect,QColor(BASE))
         p.setFont(font(16,600))
         p.setPen(QColor(MINT))
-        p.drawText(rect.adjusted(0,0,0,-29),Qt.AlignCenter,"Drag around the English city name only")
+        p.drawText(rect.adjusted(0,0,0,-29),Qt.AlignCenter,self.prompt)
         p.setFont(font(12))
         p.setPen(QColor(TEXT))
         p.drawText(rect.adjusted(0,28,0,0),Qt.AlignCenter,"Leave room for longer names. One line, up to 900 × 180.   Esc to cancel.")
@@ -314,7 +315,10 @@ QPushButton#go {background:#70edd1;color:#102634}
 QPushButton#go:hover {background:#a2ffe7}
 QPushButton#live {background:#19393d;color:#81f1dc}
 QPushButton#live:hover {background:#254f53}
-QPushButton:disabled {color:#5d708a}
+QPushButton:disabled {color:#75859f}
+QPushButton:focus {border:1px solid #91dfd1}
+QPushButton#route {text-align:left;color:#edf3ff}
+QPushButton#route:hover {background:#26364b}
 QToolTip {color:#eef4fe;background:#1a263b;border:1px solid #405276;padding:5px}
 QScrollArea {border:0;background:transparent}
 QScrollBar:vertical {width:5px;background:transparent}
@@ -328,25 +332,18 @@ QMenu::item:disabled {color:#94aaca}
 QMenu::separator {height:1px;background:#33435e;margin:5px}
 """
 
-class Overlay(QWidget):
-    def __init__(self, online=True):
-        super().__init__(None,Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.Window)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setWindowTitle(APP_NAME)
-        self.setWindowIcon(QIcon(logo()))
-        self.setFixedWidth(388)
-        self.setStyleSheet(CSS)
-        self.setFont(font(13))
-        self.data=load()
-        self.pdf_steps=json.loads((ROOT/"prehistoric.json").read_text(encoding="utf-8"))
-        settings=HOME/"settings.json"
-        if not settings.exists():
-            settings=LEGACY_HOME/"settings.json"
-        try:
-            self.cfg=json.loads(settings.read_text(encoding="utf-8"))
-            if not isinstance(self.cfg,dict): self.cfg={}
-        except (OSError,ValueError):
-            self.cfg={}
+PANEL_WIDTH = 388
+PANEL_GAP = 8
+
+
+class RoutePanel(QWidget):
+    def __init__(self, host, cfg, side):
+        super().__init__(host)
+        self.host = host
+        self.cfg = cfg
+        self.side = side
+        self.setFixedWidth(PANEL_WIDTH)
+        self.setFocusPolicy(Qt.ClickFocus)
         self.mode=self.cfg.get("mode","Default")
         if self.mode not in self.modes(): self.mode="Default"
         self.smart=self.cfg.get("smart",True)
@@ -359,37 +356,32 @@ class Overlay(QWidget):
         self.setup=True
         self.box=self.cfg.get("box")
         self.enabled=bool(self.box and self.cfg.get("enabled",True))
-        self.status="Offline copy"
-        self.warning=""
-        self.scan_note=""
-        self.detector=Detector()
-        self.network=ThreadPoolExecutor(1)
-        self.reader=ThreadPoolExecutor(1)
-        self.fetch=self.read=None
+        self.scan_note = ""
+        self.detector = Detector()
+        self.reader = ThreadPoolExecutor(1, thread_name_prefix="ocr-" + side)
+        self.read = None
         self.epoch=0
         self.pickers=[]
-        self.hotkeys=[]
-        self.setWindowOpacity(self.cfg.get("alpha",1.0))
-        outer=layout(self,pad=(12,7,12,10),spacing=7)
-        bar=layout(horizontal=True,spacing=2)
-        badge=label("")
-        badge.setPixmap(logo().scaled(27,27,Qt.KeepAspectRatio,Qt.SmoothTransformation))
-        bar.addWidget(badge)
-        bar.addSpacing(5)
-        self.brand=label(APP_NAME,15,TEXT,700)
+        outer = layout(self, pad=(12,8,12,12), spacing=8)
+        bar = layout(horizontal=True, spacing=4)
+        self.badge = label("")
+        self.badge.setPixmap(logo().scaled(28,28,Qt.KeepAspectRatio,Qt.SmoothTransformation))
+        bar.addWidget(self.badge)
+        self.brand = label(APP_NAME,15,TEXT,600)
         bar.addWidget(self.brand)
-        self.route_title=label("",12,MINT,600)
+        self.route_title = button("", self.route_menu, "Choose route", "route", height=28)
         bar.addWidget(self.route_title)
         bar.addStretch()
-        self.mini_city=label("",12,MINT,600)
+        self.mini_city = label("",12,MINT,600)
         bar.addWidget(self.mini_city)
-        self.compact=button("−",self.toggle_fold,"Collapse or expand",width=30,size=18)
+        self.compact = button("−",self.toggle_fold,"Collapse or expand",width=28,height=28,size=18)
         bar.addWidget(self.compact)
-        bar.addWidget(button("•••",self.menu,"Route, tracking, appearance and sync",width=38))
-        bar.addWidget(button("×",self.close,"Exit",width=30,size=19))
+        bar.addWidget(button("•••",self.menu,"Settings",width=32,height=28))
+        self.exit_button = button("×", self.close_panel, width=28,height=28,size=18)
+        bar.addWidget(self.exit_button)
         outer.addLayout(bar)
         self.progress=QProgressBar()
-        self.progress.setFixedHeight(3)
+        self.progress.setFixedHeight(4)
         self.progress.setTextVisible(False)
         self.progress.setStyleSheet("QProgressBar{background:#24324b;border:0} QProgressBar::chunk{background:#70edd1}")
         outer.addWidget(self.progress)
@@ -408,33 +400,40 @@ class Overlay(QWidget):
         outer.addWidget(self.scroll)
         self.mini=label("",14,TEXT,600,True,True)
         outer.addWidget(self.mini)
-        foot=layout(horizontal=True,spacing=7)
-        self.prev=button("‹  Back",self.backward,"Previous fight","soft",79,35)
-        self.jumpbtn=button("Jump ▾",self.jump,"Choose a gym","soft",80,35)
-        self.next=button("Next  ›",self.forward,"Next fight","go",height=35)
+        foot=layout(horizontal=True,spacing=8)
+        self.prev=button("‹  Back",self.backward,"Previous fight","soft",76,36)
+        self.jumpbtn=button("Jump ▾",self.jump,"Choose a gym","soft",80,36)
+        self.next=button("Next  ›",self.forward,"Next fight","go",height=36)
         for b in (self.prev,self.jumpbtn,self.next): foot.addWidget(b)
         outer.insertLayout(2,foot)
-        screen=QApplication.primaryScreen().availableGeometry()
-        self.move(*self.cfg.get("pos",[screen.right()-self.width()-24,screen.top()+80]))
-        self.render()
-        if online:
-            self.timer=QTimer(self)
-            self.timer.timeout.connect(self.poll)
-            self.timer.start(100)
-            self.sync_timer=QTimer(self)
-            self.sync_timer.timeout.connect(self.refresh)
-            self.sync_timer.start(300000)
-            self.capture_timer=QTimer(self)
-            self.capture_timer.timeout.connect(self.capture)
-            self.capture_timer.start(550)
-            self.refresh()
-            if WIN:
-                self.register_keys()
 
     @property
     def stops(self):
-        if self.mode==PDF_MODE: return self.pdf_steps
-        return self.data["routes"][self.mode]
+        if self.mode == PDF_MODE:
+            return self.host.pdf_steps
+        return self.host.data["routes"][self.mode]
+
+    def close_panel(self):
+        if self.host.dual:
+            self.host.set_dual(False, keep=self.host.other(self))
+        else:
+            self.host.close()
+
+    def route_menu(self):
+        menu = QMenu(self)
+        self.add_routes(menu)
+        menu.exec(self.route_title.mapToGlobal(QPoint(0,self.route_title.height())))
+        menu.deleteLater()
+
+    def add_routes(self, menu):
+        for key in self.modes():
+            action = menu.addAction(TITLES[key])
+            action.setCheckable(True)
+            action.setChecked(self.mode == key)
+            action.triggered.connect(lambda checked=False, k=key: self.choose_mode(k))
+
+    def refresh(self):
+        self.host.refresh()
 
     def modes(self):
         return list(TITLES)
@@ -459,14 +458,10 @@ class Overlay(QWidget):
 
     def persist(self):
         self.positions[self.mode]=self.stops[self.i]["name"]
-        self.cfg.update(smart=self.smart,positions=self.positions)
-        self.cfg.update(mode=self.mode, gym=self.stops[self.i]["name"], look=self.look,
-                        box=self.box, enabled=self.enabled, alpha=self.windowOpacity(),
-                        pos=[self.x(),self.y()])
-        try:
-            save(HOME/"settings.json",self.cfg)
-        except OSError:
-            self.warning="Could not save your settings."
+        self.cfg.update(smart=self.smart, positions=self.positions, mode=self.mode,
+                        gym=self.stops[self.i]["name"], look=self.look,
+                        box=self.box, enabled=self.enabled)
+        self.host.persist()
 
     def show_setup(self):
         self.setup=True
@@ -515,10 +510,13 @@ class Overlay(QWidget):
         s=steps[self.i]
         self.progress.setRange(0,len(steps))
         compact=self.fold and not self.setup
-        self.brand.setText(TITLES[self.mode] if compact else APP_NAME)
-        self.route_title.setText("  ·  "+TITLES[self.mode])
-        self.route_title.setVisible(not compact)
-        self.setWindowTitle(f"{APP_NAME} — {TITLES[self.mode]}")
+        dual = self.host.dual
+        self.badge.setVisible(not dual)
+        self.brand.setText(self.side if dual else APP_NAME)
+        self.brand.setVisible(dual or not compact)
+        self.brand.setStyleSheet("color:" + (MINT if dual else TEXT))
+        self.route_title.setText(TITLES[self.mode] + "  ▾")
+        self.exit_button.setToolTip("Hide " + self.side.lower() + " panel" if dual else "Exit")
         self.compact.setVisible(not self.setup)
         if self.setup:
             self.render_setup()
@@ -539,7 +537,7 @@ class Overlay(QWidget):
         self.scroll.setVisible(not self.fold)
         self.update_status()
         content=QWidget()
-        box=layout(content,pad=(0,0,3,0),spacing=7)
+        box=layout(content,pad=(0,0,4,0),spacing=8)
         box.addWidget(Banner(s,self.i,len(steps),self.jump))
         if city(s)=="Striaton":
             tabs=layout(horizontal=True,spacing=5)
@@ -584,13 +582,13 @@ class Overlay(QWidget):
         indices=upcoming(steps,self.i,self.look)
         if indices:
             box.addSpacing(2)
-            box.addWidget(label("  UP NEXT",11,DIM,700))
+            box.addWidget(label("  Up next",12,DIM,600))
             previews=layout(spacing=0)
             for i in indices:
                 previews.addWidget(Preview(steps,i,self.go))
             box.addLayout(previews)
         elif self.i==len(steps)-1:
-            box.addWidget(label("  LAST GYM   /   "+TITLES[self.mode].upper(),11,MINT,600))
+            box.addWidget(label("  Last gym   /   "+TITLES[self.mode],12,MINT,600))
         self.fit_content(content,box)
 
     def fit_content(self,content,box):
@@ -602,67 +600,40 @@ class Overlay(QWidget):
         if wanted<0:
             wanted=box.sizeHint().height()
         wanted=max(wanted,content.minimumSizeHint().height(),box.totalHeightForWidth(self.width()-29))
-        scr=QApplication.screenAt(self.pos()+QPoint(36,20)) or QApplication.primaryScreen()
-        area=scr.availableGeometry()
+        area = self.host.screen_area()
         # Keep the header and controls under the cursor. Only the bottom edge grows.
-        top=max(area.top(),min(self.y(),area.bottom()-300))
-        chrome=109 if self.setup else 144
+        top = self.host.y()
+        chrome=116 if self.setup else 152
         self.scroll.setFixedHeight(min(max(120,area.bottom()-top+1-chrome),wanted+2))
         self.scroll.verticalScrollBar().setValue(0)
         self.layout().invalidate()
         h=self.layout().totalHeightForWidth(self.width())
         self.setFixedHeight(h if h>0 else self.layout().sizeHint().height())
-        self.move(max(area.left(), min(self.x(),area.right()-self.width()+1)),top)
+        self.host.fit_panels()
 
     def paintEvent(self,event):
         p=QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setBrush(QColor(BASE))
-        p.setPen(QColor("#3a485e"))
+        active = self.host.dual and self.host.isActiveWindow() and self.has_panel_focus()
+        p.setPen(QColor("#5da797" if active else "#3a485e"))
         p.drawRoundedRect(self.rect().adjusted(0,0,-1,-1),15,15)
         p.end()
 
     def mousePressEvent(self,event):
         if event.button()==Qt.LeftButton and event.position().y()<44:
-            self.windowHandle().startSystemMove()
+            self.host.windowHandle().startSystemMove()
         elif event.button()==Qt.RightButton:
             self.menu()
 
-    def keyPressEvent(self,event):
-        if event.key()==Qt.Key_Right: self.forward()
-        elif event.key()==Qt.Key_Left: self.backward()
-        elif event.key()==Qt.Key_Space: self.toggle_fold()
-        else: super().keyPressEvent(event)
+    def has_panel_focus(self):
+        focused = self.host.focusWidget()
+        return focused is self or (focused is not None and self.isAncestorOf(focused))
 
-    def register_keys(self):
-        import ctypes
-        from ctypes import wintypes
-        fn=ctypes.windll.user32.RegisterHotKey
-        fn.argtypes=[wintypes.HWND,ctypes.c_int,wintypes.UINT,wintypes.UINT]
-        for n,key in [(101,0x25),(102,0x27),(103,0x20)]:
-            if fn(int(self.winId()),n,0x4003,key):
-                self.hotkeys.append(n)
-
-    def nativeEvent(self,kind,message):
-        if WIN:
-            from ctypes import wintypes
-            msg=wintypes.MSG.from_address(int(message))
-            if msg.message==0x312 and msg.wParam in self.hotkeys:
-                {101:self.backward,102:self.forward,103:self.toggle_fold}[msg.wParam]()
-                return True,0
-        return False,0
-
-    def closeEvent(self,event):
-        self.persist()
-        if WIN:
-            import ctypes
-            from ctypes import wintypes
-            for n in self.hotkeys:
-                ctypes.windll.user32.UnregisterHotKey(wintypes.HWND(int(self.winId())),n)
-        for p in self.pickers: p.close()
-        self.network.shutdown(wait=False,cancel_futures=True)
-        self.reader.shutdown(wait=False,cancel_futures=True)
-        event.accept()
+    def shutdown(self):
+        for picker in self.pickers:
+            picker.close()
+        self.reader.shutdown(wait=False, cancel_futures=True)
 
     def forward(self):
         if self.setup:
@@ -727,11 +698,10 @@ class Overlay(QWidget):
             self.render()
             self.persist()
         def alpha(a):
-            self.setWindowOpacity(a)
+            self.host.setWindowOpacity(a)
             self.persist()
-        sub=m.addMenu("Route   ·   "+TITLES[self.mode])
-        for k in self.modes():
-            option(sub,TITLES[k],lambda k=k:self.choose_mode(k),self.mode==k)
+        option(m, "Two columns (experimental)", lambda: self.host.set_dual(not self.host.dual), self.host.dual)
+        self.add_routes(m.addMenu("Route   ·   "+TITLES[self.mode]))
         option(m,"Smart port transfers",self.toggle_smart,self.smart)
         option(m,"Starting items / restart",self.show_setup)
         sub=m.addMenu("Upcoming cities   ·   "+str(self.look))
@@ -739,20 +709,22 @@ class Overlay(QWidget):
             option(sub,str(n),lambda n=n:count(n),self.look==n)
         sub=m.addMenu("Opacity")
         for a in [1,.9,.8,.7,.6]:
-            option(sub,f"{int(a*100)}%",lambda a=a:alpha(a),abs(self.windowOpacity()-a)<.01)
+            option(sub,f"{int(a*100)}%",lambda a=a:alpha(a),abs(self.host.windowOpacity()-a)<.01)
         m.addSeparator()
         option(m,"Select city label…",self.select)
         if self.box:
             option(m,"Pause tracking" if self.enabled else "Resume tracking",self.track)
         if self.scan_note: info("Last scan   ·   "+self.scan_note[:38])
         if WIN:
-            info("Ctrl + Alt   ·   "+"  ".join(k for n,k in [(101,"←"),(102,"→"),(103,"Space")] if n in self.hotkeys))
+            info(self.host.shortcut_hint(self))
+        if self.host.dual:
+            option(m,"Close both panels", self.host.close)
         m.addSeparator()
         if self.mode==PDF_MODE:
             option(m,"Open Prehistoric 5 PDF",self.open_pdf)
         else:
-            info("Route data   ·   "+time.strftime("%d %b %Y, %H:%M",time.localtime(self.data["at"])))
-            if self.warning: info(self.warning[:66])
+            info("Route data   ·   "+time.strftime("%d %b %Y, %H:%M",time.localtime(self.host.data["at"])))
+            if self.host.warning: info(self.host.warning[:66])
             option(m,"Refresh now",self.refresh)
             option(m,"Open Delibird’s guide",lambda:QDesktopServices.openUrl(QUrl(URL)))
         option(m,"How to use",lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(ROOT/"README.txt"))))
@@ -775,8 +747,8 @@ class Overlay(QWidget):
             self.syncbtn.setText("Open PDF  ↗")
             self.syncbtn.setToolTip("Open the included Prehistoric 5 guide")
         else:
-            self.syncbtn.setText("↻  "+self.status)
-            self.syncbtn.setToolTip(self.warning or "Click to refresh. Checks every five minutes.")
+            self.syncbtn.setText("↻  "+self.host.status)
+            self.syncbtn.setToolTip(self.host.warning or "Click to refresh. Checks every five minutes.")
 
     problem=""
     def reset_scan(self):
@@ -795,18 +767,21 @@ class Overlay(QWidget):
         self.persist()
 
     def select(self):
-        if self.pickers: return
-        self.epoch+=1
+        if self.host.selecting: return
+        self.host.selecting = True
+        for panel in self.host.panels:
+            panel.epoch += 1
         for screen in QApplication.screens():
-            p=Picker(screen,self.finish_select)
+            p=Picker(screen,self.finish_select,self.side if self.host.dual else "")
             self.pickers.append(p)
             p.show()
             p.raise_()
             p.activateWindow()
-        self.hide()
+        self.host.hide()
 
     def finish_select(self,r):
-        self.show()
+        self.host.selecting = False
+        self.host.show()
         for p in self.pickers:
             p.hide()
             p.deleteLater()
@@ -819,12 +794,12 @@ class Overlay(QWidget):
         self.update_status()
 
     def capture(self):
-        if self.setup or not self.enabled or self.read or self.pickers or QApplication.activePopupWidget(): return
+        if self.setup or not self.enabled or self.read or self.host.selecting or QApplication.activePopupWidget(): return
         name,x,y,w,h=self.box
         scr=next((s for s in QApplication.screens() if s.name()==name),None)
         if not scr or not QRect(QPoint(),scr.size()).contains(QRect(x,y,w,h)):
             self.problem="Reselect label"
-        elif not self.isMinimized() and self.geometry().intersects(QRect(x,y,w,h).translated(scr.geometry().topLeft())):
+        elif self.host.covers(QRect(x,y,w,h).translated(scr.geometry().topLeft())):
             self.problem="Move overlay"
         else:
             img=scr.grabWindow(0,x,y,w,h).toImage().convertToFormat(QImage.Format_RGB888)
@@ -844,38 +819,10 @@ class Overlay(QWidget):
     def open_pdf(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(ROOT/"Prehistoric 5.pdf")))
 
-    def refresh(self):
-        if self.mode==PDF_MODE: return
-        if self.fetch: return
-        self.status="Checking…"
-        self.fetch=self.network.submit(download)
-        self.update_status()
-
     def poll(self):
-        if self.fetch and self.fetch.done():
-            try:
-                fresh=self.fetch.result()
-                if self.mode!=PDF_MODE and self.mode not in fresh["routes"]: raise ValueError("Selected route missing")
-                name=self.stops[self.i]["name"]
-                changed=fresh["routes"]!=self.data["routes"]
-                self.data=fresh
-                self.status="Live  "+time.strftime("%H:%M")
-                self.warning=""
-                if changed and self.mode!=PDF_MODE:
-                    self.reset_scan()
-                    self.i=self.find(name)
-                    self.render()
-                    self.persist()
-                try: save(HOME/"route.json",fresh)
-                except OSError: self.warning="Sync succeeded, but the cache could not be saved."
-            except Exception as e:
-                self.status="Saved route"
-                self.warning="Using saved route. "+str(e)[:90]
-            self.fetch=None
-            self.update_status()
         if self.read and self.read.done():
             try:
-                if self.read_epoch==self.epoch and self.enabled and not self.setup:
+                if self.read_epoch==self.epoch and self.enabled and not self.setup and self in self.host.panels:
                     town,self.scan_note=self.read.result()
                     self.scan_note=self.scan_note or "No text found"
                     new=self.detector.observe(town)
@@ -887,6 +834,226 @@ class Overlay(QWidget):
                 self.scan_note=str(e)[:100]
             self.read=None
             self.update_status()
+
+class Overlay(QWidget):
+    """One desktop window. Each column owns its run, detector and OCR worker."""
+    def __init__(self, online=True):
+        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Window)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setWindowIcon(QIcon(logo()))
+        self.setStyleSheet(CSS)
+        self.setFont(font(13))
+        self.online = online
+        self.selecting = False
+        self.hotkeys = {}
+        self.data = load()
+        self.pdf_steps = json.loads((ROOT/"prehistoric.json").read_text(encoding="utf-8"))
+        self.network = ThreadPoolExecutor(1)
+        self.fetch = None
+        self.status = "Offline copy"
+        self.warning = ""
+        settings = HOME/"settings.json"
+        if not settings.exists():
+            settings = LEGACY_HOME/"settings.json"
+        try:
+            cfg = json.loads(settings.read_text(encoding="utf-8"))
+            if not isinstance(cfg, dict):
+                cfg = {}
+        except (OSError,ValueError):
+            cfg = {}
+        secondary = cfg.pop("second_panel", {})
+        if not isinstance(secondary, dict):
+            secondary = {}
+        self.dual = bool(cfg.pop("two_columns", False))
+        self.setWindowOpacity(cfg.pop("alpha",1.0))
+        area = QApplication.primaryScreen().availableGeometry()
+        self.move(*cfg.pop("pos",[area.right()-PANEL_WIDTH-24,area.top()+80]))
+        self.left = RoutePanel(self, cfg, "Left")
+        self.right = RoutePanel(self, secondary, "Right")
+        self.layout_panels()
+        QApplication.instance().installEventFilter(self)
+        QApplication.instance().focusChanged.connect(self.update_focus)
+        if online:
+            self.timer = QTimer(self)
+            self.timer.timeout.connect(self.poll)
+            self.timer.start(100)
+            self.capture_timer = QTimer(self)
+            self.capture_timer.timeout.connect(self.capture)
+            self.capture_timer.start(550)
+            self.sync_timer = QTimer(self)
+            self.sync_timer.timeout.connect(self.refresh)
+            self.sync_timer.start(300000)
+            self.refresh()
+            if WIN:
+                self.register_keys()
+
+    @property
+    def panels(self):
+        return (self.left,self.right) if self.dual else (self.left,)
+
+    def other(self, panel):
+        return self.right if panel is self.left else self.left
+
+    def screen_area(self):
+        screen = QApplication.screenAt(self.pos()+QPoint(36,20)) or QApplication.primaryScreen()
+        return screen.availableGeometry()
+
+    def layout_panels(self):
+        width = 2*PANEL_WIDTH+PANEL_GAP if self.dual else PANEL_WIDTH
+        area = self.screen_area()
+        self.setFixedWidth(width)
+        self.move(max(area.left(),min(self.x(),area.right()-width+1)),
+                  max(area.top(),min(self.y(),area.bottom()-300)))
+        self.left.move(0,0)
+        self.right.move(PANEL_WIDTH+PANEL_GAP,0)
+        self.left.show()
+        self.right.setVisible(self.dual)
+        for panel in self.panels:
+            panel.render()
+
+    def fit_panels(self):
+        self.setFixedHeight(max(panel.height() for panel in self.panels))
+        self.setWindowTitle(APP_NAME+" — "+" / ".join(TITLES[p.mode] for p in self.panels))
+
+    def set_dual(self, enabled, keep=None):
+        if enabled == self.dual:
+            return
+        if keep is self.right:
+            self.left,self.right = self.right,self.left
+            self.left.side,self.right.side = "Left","Right"
+        self.dual = enabled
+        self.right.epoch += 1
+        self.layout_panels()
+        if WIN and self.online:
+            self.register_keys()
+        self.persist()
+        if enabled and self.right.mode != PDF_MODE:
+            self.refresh()
+
+    def persist(self):
+        # Keep the original single-run keys readable by v1.4.
+        cfg = dict(self.left.cfg, second_panel=self.right.cfg, two_columns=self.dual,
+                   pos=[self.x(),self.y()], alpha=self.windowOpacity())
+        try:
+            save(HOME/"settings.json",cfg)
+        except OSError:
+            self.warning = "Could not save your settings."
+
+    def covers(self, rect):
+        return not self.isMinimized() and any(
+            panel.geometry().translated(self.pos()).intersects(rect) for panel in self.panels
+        )
+
+    def capture(self):
+        for panel in self.panels:
+            panel.capture()
+
+    def refresh(self):
+        if not self.online or self.fetch or all(p.mode==PDF_MODE for p in self.panels):
+            return
+        self.status = "Checking…"
+        self.fetch = self.network.submit(download)
+        for panel in self.panels:
+            panel.update_status()
+
+    def apply_download(self, fresh):
+        changed = fresh["routes"] != self.data["routes"]
+        names = {p:p.stops[p.i]["name"] for p in (self.left,self.right)}
+        self.data = fresh
+        self.status = "Live  "+time.strftime("%H:%M")
+        self.warning = ""
+        if changed:
+            for panel,name in names.items():
+                if panel.mode != PDF_MODE:
+                    panel.reset_scan()
+                    panel.i = panel.find(name)
+                    if panel in self.panels:
+                        panel.render()
+                    panel.persist()
+        try:
+            save(HOME/"route.json",fresh)
+        except OSError:
+            self.warning = "Sync succeeded, but the cache could not be saved."
+
+    def poll(self):
+        if self.fetch and self.fetch.done():
+            try:
+                self.apply_download(self.fetch.result())
+            except Exception as error:
+                self.status = "Saved route"
+                self.warning = "Using saved route. "+str(error)[:90]
+            self.fetch = None
+            for panel in self.panels:
+                panel.update_status()
+        for panel in (self.left,self.right):
+            panel.poll()
+
+    def unregister_keys(self):
+        import ctypes
+        from ctypes import wintypes
+        for key in self.hotkeys:
+            ctypes.windll.user32.UnregisterHotKey(wintypes.HWND(int(self.winId())),key)
+        self.hotkeys.clear()
+
+    def register_keys(self):
+        import ctypes
+        from ctypes import wintypes
+        self.unregister_keys()
+        register = ctypes.windll.user32.RegisterHotKey
+        register.argtypes = [wintypes.HWND,ctypes.c_int,wintypes.UINT,wintypes.UINT]
+        for side,panel in enumerate(self.panels):
+            modifiers = 0x4003 if side==0 else 0x4007  # Ctrl+Alt, plus Shift on the right
+            actions = (panel.backward,panel.forward,panel.toggle_fold)
+            for offset,(key,action) in enumerate(zip((0x25,0x27,0x20),actions)):
+                ident = 101 + side*3 + offset
+                if register(int(self.winId()),ident,modifiers,key):
+                    self.hotkeys[ident] = action
+
+    def shortcut_hint(self,panel):
+        prefix = "Ctrl + Alt" if panel is self.left else "Ctrl + Alt + Shift"
+        actions = (panel.backward,panel.forward,panel.toggle_fold)
+        keys = [key for key,action in zip(("←","→","Space"),actions) if action in self.hotkeys.values()]
+        return prefix+"   ·   "+"  ".join(keys) if keys else "Global shortcuts unavailable"
+
+    def nativeEvent(self,kind,message):
+        if WIN:
+            from ctypes import wintypes
+            msg = wintypes.MSG.from_address(int(message))
+            if msg.message==0x312 and msg.wParam in self.hotkeys:
+                if not self.selecting:
+                    self.hotkeys[msg.wParam]()
+                return True,0
+        return False,0
+
+    def update_focus(self, previous, current):
+        if self.dual:
+            for panel in self.panels:
+                panel.update()
+
+    def eventFilter(self, watched, event):
+        # Intercept arrows before the focused button or scroll area consumes them.
+        if (event.type() == QEvent.KeyPress and event.modifiers() == Qt.NoModifier
+                and isinstance(watched, QWidget) and watched.window() is self
+                and not QApplication.activePopupWidget() and not self.selecting):
+            target = self.right if self.dual and self.right.has_panel_focus() else self.left
+            action = {Qt.Key_Left:target.backward, Qt.Key_Right:target.forward,
+                      Qt.Key_Space:target.toggle_fold}.get(event.key())
+            if action:
+                action()
+                return True
+        return super().eventFilter(watched, event)
+
+    def closeEvent(self,event):
+        QApplication.instance().removeEventFilter(self)
+        QApplication.instance().focusChanged.disconnect(self.update_focus)
+        if WIN:
+            self.unregister_keys()
+        for panel in (self.left,self.right):
+            panel.shutdown()
+        self.persist()
+        self.network.shutdown(wait=False,cancel_futures=True)
+        event.accept()
+
 
 def main():
     app=QApplication(sys.argv)
