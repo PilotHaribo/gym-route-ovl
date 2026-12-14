@@ -10,7 +10,9 @@ gym-route-ovl is an always-on-top gym rerun guide for PokeMMO. It reads a select
 2. Click the route name in each header. Both sides can use the same route, or you can mix Starry Dance and Prehistoric 5.
 3. Start or resume each run. Click **Select city label** on each side and draw a box around the corresponding game’s city name. Keep both labels visible and clear of both panels.
 
-Each side saves its own route, progress, OCR box, tracking preference, preview count and port settings. The panels move together and share opacity. Each has its own compact view. Click **×** to hide that panel or use **Close both panels** to exit.
+Each side saves its own route, progress, OCR box, tracking preference, preview count and port settings. Drag either header to move the shared frame. Opacity applies to both sides. Collapse either run independently to reveal the game beneath it. Click **×** to hide that panel or use **Close both panels** to exit.
+
+Menus fade in and the second route slides a few pixels into place. **••• → Animations** defaults to your system preference. Choose **On** or **Off** to override it for both panels.
 
 Arrow keys and Space control the focused panel. On Windows, use Ctrl + Alt with the keys below for the left panel, and add Shift for the right. Each menu lists the global shortcuts Windows allowed the app to register.
 

@@ -6,7 +6,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QPoint, QRect
 from PySide6.QtWidgets import QApplication
 
 import app
@@ -81,3 +81,74 @@ class ColumnTests(unittest.TestCase):
             first = workers.submit(engine)
             second = workers.submit(engine)
             self.assertIsNot(first.result(), second.result())
+
+    def test_shared_frame_and_folded_capture_area(self):
+        w = self.window
+        self.left.go(0)
+        self.right.go(0)
+        mid = w.width() // 2
+        self.assertEqual(self.left.width(), self.right.width())
+        self.assertTrue(w.covers(QRect(w.x()+mid, w.y()+80, 2, 10)))
+        self.right.toggle_fold()
+        self.application.processEvents()
+        image = w.grab().toImage()
+        scale = image.devicePixelRatio()
+        for x, y, covered in [(mid, 80, True), (mid+50, self.right.height()+20, False),
+                              (mid-50, self.right.height()+20, True)]:
+            pixel = image.pixelColor(round(x*scale), round(y*scale))
+            self.assertEqual(pixel.alpha() > 0, covered)
+            self.assertEqual(w.covers(QRect(w.x()+x, w.y()+y, 2, 2)), covered)
+
+    def test_interrupted_animation_keeps_runs_and_opacity(self):
+        w = self.window
+        w.set_animations(True)
+        w.setWindowOpacity(.8)
+        self.left.go(2)
+        self.right.go(6)
+        w.set_dual(False)
+        w.toggle_columns()
+        w.transition.setCurrentTime(40)
+        self.assertTrue(0 < self.right.graphicsEffect().opacity() < 1)
+        self.left.exit_button.click()
+        w.finish_transition()
+        self.assertEqual(w.panels, (self.right,))
+        self.assertEqual(w.left.i, 6)
+        w.toggle_columns()
+        w.set_animations(False)
+        self.assertEqual([p.i for p in w.panels], [6, 2])
+        self.assertIsNone(w.moving_panel)
+        self.assertIsNone(w.right.graphicsEffect())
+        self.assertEqual(w.right.pos(), QPoint(app.PANEL_WIDTH+app.PANEL_GAP, 0))
+        self.assertAlmostEqual(w.windowOpacity(), .8, places=2)
+        self.assertFalse(self.open_window().animations_enabled())
+
+    def test_system_motion_and_menu_override(self):
+        w = self.window
+        with patch.object(app, "motion_enabled", return_value=False):
+            w.toggle_columns()
+            self.assertFalse(w.dual)
+            self.assertIsNone(w.moving_panel)
+            menu = app.Menu(w.left).submenu("Route")
+            menu.setAttribute(Qt.WA_DontShowOnScreen, True)
+            menu.addAction("Starry Dance")
+            menu.show()
+            self.assertEqual(menu.windowOpacity(), 1)
+            menu.hide()
+            w.set_animations(True)
+            menu.show()
+            menu.fade.setCurrentTime(30)
+            self.assertTrue(0 < menu.windowOpacity() < 1)
+            menu.hide()
+            w.set_animations(None)
+            self.assertFalse(self.open_window().animations_enabled())
+
+    def test_guide_button_uses_the_selected_route(self):
+        self.right.choose_mode(route.PDF_MODE)
+        self.right.go(0)
+        self.left.go(0)
+        with patch.object(self.window, "refresh") as refresh, patch.object(self.right, "open_pdf") as pdf:
+            self.right.syncbtn.click()
+            pdf.assert_called_once()
+            refresh.assert_not_called()
+            self.left.syncbtn.click()
+            refresh.assert_called_once()

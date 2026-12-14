@@ -14,11 +14,13 @@ if WIN and (ROOT/"Runtime"/"PySide6").exists():
     libs = ROOT/"Runtime"/"PySide6"
     os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(libs/"plugins"/"platforms")
     dll_path = os.add_dll_directory(str(libs))
-from PySide6.QtCore import Qt, QEvent, QPoint, QRect, QTimer, QSize, QUrl
+from PySide6.QtCore import (Qt, QEvent, QPoint, QPointF, QRect, QTimer, QSize, QUrl,
+                            QEasingCurve, QVariantAnimation, QPropertyAnimation)
 from PySide6.QtGui import (QColor, QPainter, QPolygon, QLinearGradient, QFont,
-                           QIcon, QPixmap, QImage, QDesktopServices, QCursor)
+                           QIcon, QPixmap, QImage, QDesktopServices, QCursor, QPainterPath, QPen)
 from PySide6.QtWidgets import (QWidget, QFrame, QVBoxLayout, QHBoxLayout, QApplication,
-    QPushButton, QLabel, QScrollArea, QMenu, QSizePolicy, QProgressBar, QAbstractButton)
+    QPushButton, QLabel, QScrollArea, QMenu, QSizePolicy, QProgressBar, QAbstractButton,
+    QGraphicsOpacityEffect, QStyle)
 from vision import recognize
 from route import PDF_MODE, destination
 
@@ -26,9 +28,10 @@ MINT="#70edd1"
 TEXT="#f2f6ff"
 DIM="#a0b0c9"
 GOLD="#ffcf82"
-EDGE="#28354b"
-BASE="#101726"
-PANEL="#1a263b"
+EDGE="#334056"
+BASE="#101623"
+PANEL="#1b2537"
+HEADER="#172133"
 ITEM=re.compile(r"^\w+ to (?:Choice |Life Orb|Wide Lens|Covert Cloak)")
 TITLES={"Default":"Starry Dance", PDF_MODE:PDF_MODE}
 
@@ -117,7 +120,7 @@ def layout(owner=None, horizontal=False, pad=0, spacing=0):
     box.setSpacing(spacing)
     return box
 
-def button(text,action,hint="",style="flat",width=None,height=30,size=13):
+def button(text,action,hint="",style="flat",width=None,height=32,size=13):
     b=QPushButton(text)
     b.setCursor(Qt.PointingHandCursor)
     b.setFont(font(size,600))
@@ -128,6 +131,79 @@ def button(text,action,hint="",style="flat",width=None,height=30,size=13):
         b.setFixedWidth(width)
     b.clicked.connect(lambda: action())
     return b
+
+def glyph(name, color=DIM):
+    """Draw the small controls at device resolution, independent of symbol fonts."""
+    pix = QPixmap(32, 32)
+    pix.setDevicePixelRatio(2)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QPen(QColor(color), 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    if name == "menu":
+        p.setBrush(QColor(color))
+        p.setPen(Qt.NoPen)
+        for x in (3, 8, 13):
+            p.drawEllipse(QPointF(x, 8), 1.25, 1.25)
+    elif name == "close":
+        p.drawLine(4, 4, 12, 12)
+        p.drawLine(4, 12, 12, 4)
+    elif name in ("minus", "plus"):
+        p.drawLine(3, 8, 13, 8)
+        if name == "plus":
+            p.drawLine(8, 3, 8, 13)
+    else:
+        points = {"back": [(10, 4), (6, 8), (10, 12)],
+                  "next": [(6, 4), (10, 8), (6, 12)],
+                  "down": [(4, 6), (8, 10), (12, 6)]}
+        p.drawPolyline(QPolygon([QPoint(*xy) for xy in points[name]]))
+    p.end()
+    return pix
+
+def icon_button(name, action, hint):
+    b = button("", action, hint, width=28, height=28)
+    b.setIcon(QIcon(glyph(name, TEXT)))
+    b.setIconSize(QSize(16, 16))
+    b.setAccessibleName(hint)
+    return b
+
+def motion_enabled():
+    if WIN:
+        import ctypes
+        enabled = ctypes.c_int()
+        # SPI_GETCLIENTAREAANIMATION follows Windows' Animation effects setting.
+        if ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0):
+            return bool(enabled.value)
+    return QApplication.style().styleHint(QStyle.SH_Widget_Animation_Duration) > 0
+
+class Menu(QMenu):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.host = parent.host
+        self.setFont(font(13))
+        self.fade = QPropertyAnimation(self, b"windowOpacity", self)
+        self.fade.setDuration(110)
+        self.fade.setEasingCurve(QEasingCurve.OutCubic)
+        self.fade.setStartValue(0.35)
+        self.fade.setEndValue(1.0)
+
+    def submenu(self, title):
+        child = Menu(self)
+        child.setTitle(title)
+        self.addMenu(child)
+        return child
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.fade.stop()
+        if self.host.animations_enabled():
+            self.fade.start()
+        else:
+            self.setWindowOpacity(1)
+
+    def hideEvent(self, event):
+        self.fade.stop()
+        super().hideEvent(event)
 
 def panel(bg=PANEL,r=10):
     p=QFrame()
@@ -162,7 +238,7 @@ class Banner(QWidget):
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedHeight(96)
         self.setToolTip("Jump to a gym")
-        box=layout(self,pad=(15,10,12,10),spacing=1)
+        box=layout(self,pad=(16,8,12,8))
         top=layout(horizontal=True)
         top.addWidget(label(f'{stop["region"]}    /    {index+1:02} of {total:02}',12,MINT,600))
         top.addStretch()
@@ -170,7 +246,13 @@ class Banner(QWidget):
         title=escape(city(stop))
         if stop["star"]:
             title+=" <span style='font-size:15px;color:#ffcf82'>★</span>"
-        box.addWidget(label(title+"  <span style='font-size:15px'>▾</span>",25,TEXT,700,rich=True))
+        heading=layout(horizontal=True, spacing=4)
+        heading.addWidget(label(title,24,TEXT,600,rich=True))
+        arrow=label("")
+        arrow.setPixmap(glyph("down", TEXT))
+        heading.addWidget(arrow)
+        heading.addStretch()
+        box.addLayout(heading)
         info=LEADERS.get(stop["name"],"Gym")
         if stop.get("note"):
             detail=re.sub(r"^optional(?:, (?:or )?)?","",stop["note"],flags=re.I)
@@ -214,14 +296,14 @@ class Preview(QAbstractButton):
         self.setFixedHeight(52)
         self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
         self.setToolTip("\n".join([s["name"]]+s["lines"]))
-        box=layout(self,True,(7,3,7,3),9)
-        num=label(f"{i+1:02}",12,"#a8bdfb",700)
+        box=layout(self,True,(8,4,8,4),8)
+        num=label(f"{i+1:02}",13,DIM,600)
         num.setAlignment(Qt.AlignCenter)
-        num.setFixedSize(30,30)
-        num.setStyleSheet("color:#b4c7ff;background:#243250;border-radius:8px")
+        num.setFixedSize(32,32)
+        num.setStyleSheet("color:#c3d2ee;background:#202c40;border-radius:8px")
         box.addWidget(num)
         details=layout(spacing=2)
-        row=layout(horizontal=True,spacing=7)
+        row=layout(horizontal=True,spacing=8)
         row.addWidget(label(city(s),14,TEXT,600))
         if s["star"]:
             row.addWidget(label("★",13,GOLD,700))
@@ -239,17 +321,21 @@ class Preview(QAbstractButton):
         sub.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
         details.addWidget(sub)
         box.addLayout(details,1)
-        box.addWidget(label("›",19,DIM))
+        arrow=label("")
+        arrow.setPixmap(glyph("next"))
+        box.addWidget(arrow)
+        self.setAccessibleName(f"Jump to {s['name']}")
         for c in self.findChildren(QLabel):
             c.setAttribute(Qt.WA_TransparentForMouseEvents)
     def resizeEvent(self,event):
-        self.sub.setText(self.sub.fontMetrics().elidedText(self.line,Qt.ElideRight,self.width()-81))
+        self.sub.setText(self.sub.fontMetrics().elidedText(self.line,Qt.ElideRight,self.width()-80))
     def paintEvent(self,event):
-        if self.underMouse():
+        if self.underMouse() or self.hasFocus():
             p=QPainter(self)
+            p.setRenderHint(QPainter.Antialiasing)
             p.setBrush(QColor(PANEL))
-            p.setPen(Qt.NoPen)
-            p.drawRoundedRect(self.rect(),8,8)
+            p.setPen(QColor(MINT) if self.hasFocus() else Qt.NoPen)
+            p.drawRoundedRect(self.rect().adjusted(0,0,-1,-1),8,8)
             p.end()
 
 class Picker(QWidget):
@@ -308,15 +394,18 @@ class Picker(QWidget):
 
 CSS="""
 QWidget {color:#eef5ff}
-QPushButton {color:#bed0e6;border:none;border-radius:7px;padding:0 6px;background:transparent}
+QPushButton {color:#d2def1;border:1px solid transparent;border-radius:8px;padding:0 4px;background:transparent}
 QPushButton:hover, QPushButton#soft:hover {background:#2b3d59;color:white}
 QPushButton#soft {background:#1e2b43}
 QPushButton#go {background:#70edd1;color:#102634}
 QPushButton#go:hover {background:#a2ffe7}
 QPushButton#live {background:#19393d;color:#81f1dc}
 QPushButton#live:hover {background:#254f53}
-QPushButton:disabled {color:#75859f}
-QPushButton:focus {border:1px solid #91dfd1}
+QPushButton:disabled {color:#92a2bb}
+QPushButton:focus {border-color:#91dfd1}
+QPushButton#go:focus {border-color:#f2f6ff}
+QPushButton:pressed, QPushButton#soft:pressed, QPushButton#route:pressed {background:#354660}
+QPushButton#go:pressed {background:#57cdb4}
 QPushButton#route {text-align:left;color:#edf3ff}
 QPushButton#route:hover {background:#26364b}
 QToolTip {color:#eef4fe;background:#1a263b;border:1px solid #405276;padding:5px}
@@ -325,11 +414,11 @@ QScrollBar:vertical {width:5px;background:transparent}
 QScrollBar::handle:vertical {background:#405373;border-radius:2px;min-height:20px}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {height:0}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {background:transparent}
-QMenu {background:#152037;border:1px solid #374764;padding:5px;color:#e3efff}
-QMenu::item {padding:6px 20px;border-radius:5px}
-QMenu::item:selected {background:#294264}
-QMenu::item:disabled {color:#94aaca}
-QMenu::separator {height:1px;background:#33435e;margin:5px}
+QMenu {background:#172133;border:1px solid #39485f;padding:4px;color:#eef4ff}
+QMenu::item {padding:6px 28px;border-radius:6px}
+QMenu::item:selected {background:#2b4056;color:#ffffff}
+QMenu::item:disabled {color:#a0b0c9}
+QMenu::separator {height:1px;background:#334056;margin:4px 8px}
 """
 
 PANEL_WIDTH = 388
@@ -367,17 +456,20 @@ class RoutePanel(QWidget):
         self.badge = label("")
         self.badge.setPixmap(logo().scaled(28,28,Qt.KeepAspectRatio,Qt.SmoothTransformation))
         bar.addWidget(self.badge)
-        self.brand = label(APP_NAME,15,TEXT,600)
+        self.brand = label(APP_NAME,14,TEXT,600)
         bar.addWidget(self.brand)
         self.route_title = button("", self.route_menu, "Choose route", "route", height=28)
+        self.route_title.setIcon(QIcon(glyph("down")))
+        self.route_title.setLayoutDirection(Qt.RightToLeft)
         bar.addWidget(self.route_title)
         bar.addStretch()
         self.mini_city = label("",12,MINT,600)
         bar.addWidget(self.mini_city)
-        self.compact = button("−",self.toggle_fold,"Collapse or expand",width=28,height=28,size=18)
+        self.compact = icon_button("minus",self.toggle_fold,"Collapse")
         bar.addWidget(self.compact)
-        bar.addWidget(button("•••",self.menu,"Settings",width=32,height=28))
-        self.exit_button = button("×", self.close_panel, width=28,height=28,size=18)
+        self.settings = icon_button("menu",lambda: self.menu(anchored=True),"Settings")
+        bar.addWidget(self.settings)
+        self.exit_button = icon_button("close", self.close_panel, "Exit")
         bar.addWidget(self.exit_button)
         outer.addLayout(bar)
         self.progress=QProgressBar()
@@ -390,7 +482,7 @@ class RoutePanel(QWidget):
         self.tracker=button("",self.track,style="soft",height=28,size=12)
         strip.addWidget(self.tracker)
         strip.addStretch()
-        self.syncbtn=button("",self.refresh,"Check for route changes now",height=28,size=11)
+        self.syncbtn=button("",self.refresh,"Check for route changes now",height=28,size=12)
         strip.addWidget(self.syncbtn)
         outer.addWidget(self.strip)
         self.scroll=QScrollArea()
@@ -401,9 +493,13 @@ class RoutePanel(QWidget):
         self.mini=label("",14,TEXT,600,True,True)
         outer.addWidget(self.mini)
         foot=layout(horizontal=True,spacing=8)
-        self.prev=button("‹  Back",self.backward,"Previous fight","soft",76,36)
-        self.jumpbtn=button("Jump ▾",self.jump,"Choose a gym","soft",80,36)
-        self.next=button("Next  ›",self.forward,"Next fight","go",height=36)
+        self.prev=button("Back",self.backward,"Previous fight","soft",80,36)
+        self.jumpbtn=button("Jump",lambda: self.jump(anchored=True),"Choose a gym","soft",80,36)
+        self.jumpbtn.setIcon(QIcon(glyph("down")))
+        self.jumpbtn.setLayoutDirection(Qt.RightToLeft)
+        self.next=button("Next",self.forward,"Next fight","go",height=36)
+        self.next.setLayoutDirection(Qt.RightToLeft)
+        self.next.setIcon(QIcon(glyph("next","#102634")))
         for b in (self.prev,self.jumpbtn,self.next): foot.addWidget(b)
         outer.insertLayout(2,foot)
 
@@ -415,12 +511,12 @@ class RoutePanel(QWidget):
 
     def close_panel(self):
         if self.host.dual:
-            self.host.set_dual(False, keep=self.host.other(self))
+            self.host.toggle_columns(keep=self.host.other(self))
         else:
             self.host.close()
 
     def route_menu(self):
-        menu = QMenu(self)
+        menu = Menu(self)
         self.add_routes(menu)
         menu.exec(self.route_title.mapToGlobal(QPoint(0,self.route_title.height())))
         menu.deleteLater()
@@ -433,7 +529,10 @@ class RoutePanel(QWidget):
             action.triggered.connect(lambda checked=False, k=key: self.choose_mode(k))
 
     def refresh(self):
-        self.host.refresh()
+        if self.mode == PDF_MODE:
+            self.open_pdf()
+        else:
+            self.host.refresh()
 
     def modes(self):
         return list(TITLES)
@@ -471,63 +570,71 @@ class RoutePanel(QWidget):
 
     def render_setup(self):
         self.progress.setValue(0)
+        self.prev.setIcon(QIcon())
         self.prev.setText("Resume")
         self.prev.setEnabled(self.i>0)
         self.prev.setToolTip("Resume the saved fight" if self.i else "At the first gym")
-        self.next.setText("Start   ·   "+city(self.stops[0])+"   ›")
+        self.next.setText("Start  ·  "+city(self.stops[0]))
         self.next.setToolTip("Start from the first gym")
         self.mini_city.hide()
         self.mini.hide()
         self.strip.hide()
         self.scroll.show()
         content=QWidget()
-        box=layout(content,pad=(0,0,3,0),spacing=6)
-        header=layout(horizontal=True,pad=(6,2,6,2))
-        header.addWidget(label("Starting items",18,TEXT,700))
+        box=layout(content,spacing=8)
+        header=layout(horizontal=True,pad=(4,4,4,0))
+        header.addWidget(label("Starting items",18,TEXT,600))
         header.addStretch()
         if self.i:
             header.addWidget(label("Saved  ·  "+self.stops[self.i]["name"],12,DIM,500))
         box.addLayout(header)
         card=panel()
-        rows=layout(card,pad=(12,5,12,5),spacing=0)
+        rows=layout(card,pad=(12,4,12,4))
         for index,(name,item,color) in enumerate(STARTING_ITEMS[self.mode]):
             if index:
                 rule=panel("#31405a",0)
                 rule.setFixedHeight(1)
                 rows.addWidget(rule)
-            row=layout(horizontal=True,pad=(0,7,0,7),spacing=7)
-            row.addWidget(label(name,14,color,700))
+            row=layout(horizontal=True,pad=(0,8,0,8),spacing=8)
+            row.addWidget(label(name,14,color,600))
             if index<2 and city(self.stops[0])=="Olivine":
-                row.addWidget(label("LEAD",10,DIM,600))
+                row.addWidget(label("Lead",12,DIM))
             row.addStretch()
             row.addWidget(label(item,14,TEXT,600))
             rows.addLayout(row)
         box.addWidget(card)
         self.fit_content(content,box)
 
-    def render(self):
-        steps=self.stops
-        s=steps[self.i]
-        self.progress.setRange(0,len(steps))
+    def update_header(self):
         compact=self.fold and not self.setup
-        dual = self.host.dual
+        dual = self.host.dual and (not self.host.closing_column or self is self.host.moving_panel)
         self.badge.setVisible(not dual)
         self.brand.setText(self.side if dual else APP_NAME)
         self.brand.setVisible(dual or not compact)
         self.brand.setStyleSheet("color:" + (MINT if dual else TEXT))
-        self.route_title.setText(TITLES[self.mode] + "  ▾")
+        self.route_title.setText(TITLES[self.mode])
         self.exit_button.setToolTip("Hide " + self.side.lower() + " panel" if dual else "Exit")
+        self.exit_button.setAccessibleName(self.exit_button.toolTip())
         self.compact.setVisible(not self.setup)
+
+    def render(self):
+        steps=self.stops
+        s=steps[self.i]
+        self.progress.setRange(0,len(steps))
+        self.update_header()
         if self.setup:
             self.render_setup()
             return
         self.progress.setValue(self.i+1)
         self.prev.setEnabled(True)
-        self.prev.setText("‹  Back" if self.i else "‹  Items")
+        self.prev.setIcon(QIcon(glyph("back")))
+        self.prev.setText("Back" if self.i else "Items")
         self.prev.setToolTip("Previous fight" if self.i else "Starting items")
-        self.next.setText("Restart run   ↻" if self.i==len(steps)-1 else "Next fight   ›")
+        self.next.setText("Restart run" if self.i==len(steps)-1 else "Next fight")
         self.next.setToolTip("Starting items" if self.i==len(steps)-1 else "Next fight")
-        self.compact.setText("+" if self.fold else "−")
+        self.compact.setIcon(QIcon(glyph("plus" if self.fold else "minus",TEXT)))
+        self.compact.setToolTip("Expand" if self.fold else "Collapse")
+        self.compact.setAccessibleName(self.compact.toolTip())
         self.mini_city.setText(f'{self.i+1:02}  {marked(s,True)}')
         self.mini_city.setVisible(self.fold)
         colored=opening(s,self.mode)
@@ -537,24 +644,24 @@ class RoutePanel(QWidget):
         self.scroll.setVisible(not self.fold)
         self.update_status()
         content=QWidget()
-        box=layout(content,pad=(0,0,4,0),spacing=8)
+        box=layout(content,spacing=8)
         box.addWidget(Banner(s,self.i,len(steps),self.jump))
         if city(s)=="Striaton":
-            tabs=layout(horizontal=True,spacing=5)
+            tabs=layout(horizontal=True,spacing=4)
             for i,t in enumerate(steps):
                 if city(t)=="Striaton":
                     tabs.addWidget(button(t["name"].split()[-1]+(" ★" if t["star"] else ""),lambda n=i:self.go(n),
-                        LEADERS.get(t["name"],""),"live" if i==self.i else "soft",height=27))
+                        LEADERS.get(t["name"],""),"live" if i==self.i else "soft",height=28))
             box.addLayout(tabs)
         for line in s.get("before",[]):
             box.addWidget(reminder(line,True))
         moves=panel()
-        body=layout(moves,pad=(13,11,13,12),spacing=5)
+        body=layout(moves,pad=12,spacing=4)
         if len(s["leads"])==2:
             lead="  <span style='color:#8190ab'>+</span>  ".join(
                 f"<span style='color:{TINT.get(mon,TEXT)}'>{escape(mon)}</span>" for mon in s["leads"])
             body.addWidget(label(lead,13,TEXT,600,True,True))
-        body.addWidget(label(colored,16,TEXT,700,True,True))
+        body.addWidget(label(colored,16,TEXT,600,True,True))
         notes=[]
         first=True
         for line in s["lines"][1:]:
@@ -575,14 +682,15 @@ class RoutePanel(QWidget):
         box.addWidget(moves)
         if notes:
             note=panel("#322b26",9)
-            note_box=layout(note,pad=(12,9,10,9),spacing=4)
+            note_box=layout(note,pad=(12,8,12,8),spacing=4)
             for line in notes:
                 note_box.addWidget(reminder(line))
             box.addWidget(note)
         indices=upcoming(steps,self.i,self.look)
         if indices:
-            box.addSpacing(2)
-            box.addWidget(label("  Up next",12,DIM,600))
+            heading=label("Up next",13,DIM,600)
+            heading.setContentsMargins(8,4,0,0)
+            box.addWidget(heading)
             previews=layout(spacing=0)
             for i in indices:
                 previews.addWidget(Preview(steps,i,self.go))
@@ -610,15 +718,6 @@ class RoutePanel(QWidget):
         h=self.layout().totalHeightForWidth(self.width())
         self.setFixedHeight(h if h>0 else self.layout().sizeHint().height())
         self.host.fit_panels()
-
-    def paintEvent(self,event):
-        p=QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setBrush(QColor(BASE))
-        active = self.host.dual and self.host.isActiveWindow() and self.has_panel_focus()
-        p.setPen(QColor("#5da797" if active else "#3a485e"))
-        p.drawRoundedRect(self.rect().adjusted(0,0,-1,-1),15,15)
-        p.end()
 
     def mousePressEvent(self,event):
         if event.button()==Qt.LeftButton and event.position().y()<44:
@@ -667,24 +766,25 @@ class RoutePanel(QWidget):
         self.fold=not self.fold
         self.render()
 
-    def jump(self):
-        menu=QMenu(self)
+    def jump(self, anchored=False):
+        menu=Menu(self)
         menu.addAction("Starting items").triggered.connect(self.show_setup)
         menu.addSeparator()
         group=None
         for i,s in enumerate(self.stops):
             if s["region"]!=group:
                 group=s["region"]
-                sub=menu.addMenu(group)
+                sub=menu.submenu(group)
             act=sub.addAction(f'{i+1:02}   {marked(s,True)}')
             act.setCheckable(True)
             act.setChecked(not self.setup and i==self.i)
             act.triggered.connect(lambda checked=False,n=i:self.go(n))
-        menu.exec(QCursor.pos())
+        anchor = self.jumpbtn.mapToGlobal(QPoint(0,self.jumpbtn.height()+4))
+        menu.exec(anchor if anchored else QCursor.pos())
         menu.deleteLater()
 
-    def menu(self):
-        m=QMenu(self)
+    def menu(self, anchored=False):
+        m=Menu(self)
         def option(menu,text,fn,checked=None):
             a=menu.addAction(text)
             if checked is not None:
@@ -700,16 +800,20 @@ class RoutePanel(QWidget):
         def alpha(a):
             self.host.setWindowOpacity(a)
             self.persist()
-        option(m, "Two columns (experimental)", lambda: self.host.set_dual(not self.host.dual), self.host.dual)
-        self.add_routes(m.addMenu("Route   ·   "+TITLES[self.mode]))
+        option(m, "Two columns (experimental)", self.host.toggle_columns, self.host.dual)
+        self.add_routes(m.submenu("Route   ·   "+TITLES[self.mode]))
         option(m,"Smart port transfers",self.toggle_smart,self.smart)
         option(m,"Starting items / restart",self.show_setup)
-        sub=m.addMenu("Upcoming cities   ·   "+str(self.look))
+        sub=m.submenu("Upcoming cities   ·   "+str(self.look))
         for n in range(6):
             option(sub,str(n),lambda n=n:count(n),self.look==n)
-        sub=m.addMenu("Opacity")
+        sub=m.submenu("Opacity")
         for a in [1,.9,.8,.7,.6]:
             option(sub,f"{int(a*100)}%",lambda a=a:alpha(a),abs(self.host.windowOpacity()-a)<.01)
+        sub=m.submenu("Animations")
+        for title, value in (("System default", None), ("On", True), ("Off", False)):
+            option(sub, title, lambda v=value:self.host.set_animations(v),
+                   self.host.animations is value)
         m.addSeparator()
         option(m,"Select city label…",self.select)
         if self.box:
@@ -728,7 +832,9 @@ class RoutePanel(QWidget):
             option(m,"Refresh now",self.refresh)
             option(m,"Open Delibird’s guide",lambda:QDesktopServices.openUrl(QUrl(URL)))
         option(m,"How to use",lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(ROOT/"README.txt"))))
-        m.exec(QCursor.pos())
+        anchor = self.settings.mapToGlobal(QPoint(self.settings.width()-m.sizeHint().width(),
+                                                 self.settings.height()+4))
+        m.exec(anchor if anchored else QCursor.pos())
         m.deleteLater()
 
     def update_status(self):
@@ -846,6 +952,11 @@ class Overlay(QWidget):
         self.online = online
         self.selecting = False
         self.hotkeys = {}
+        self.transition = QVariantAnimation(self)
+        self.transition.setEasingCurve(QEasingCurve.OutCubic)
+        self.transition.valueChanged.connect(self.blend_panel)
+        self.transition.finished.connect(self.finish_transition)
+        self.moving_panel = None
         self.data = load()
         self.pdf_steps = json.loads((ROOT/"prehistoric.json").read_text(encoding="utf-8"))
         self.network = ThreadPoolExecutor(1)
@@ -865,6 +976,9 @@ class Overlay(QWidget):
         if not isinstance(secondary, dict):
             secondary = {}
         self.dual = bool(cfg.pop("two_columns", False))
+        self.animations = cfg.pop("animations", None)
+        if not isinstance(self.animations, bool):
+            self.animations = None
         self.setWindowOpacity(cfg.pop("alpha",1.0))
         area = QApplication.primaryScreen().availableGeometry()
         self.move(*cfg.pop("pos",[area.right()-PANEL_WIDTH-24,area.top()+80]))
@@ -914,11 +1028,119 @@ class Overlay(QWidget):
     def fit_panels(self):
         self.setFixedHeight(max(panel.height() for panel in self.panels))
         self.setWindowTitle(APP_NAME+" — "+" / ".join(TITLES[p.mode] for p in self.panels))
+        self.update()
+
+    def frame_heights(self):
+        # Absorb small differences (one extra line), but keep the game exposed
+        # under a folded panel or a much shorter set of instructions.
+        left, right = self.left.height(), self.right.height()
+        if self.dual and abs(left-right) <= 48:
+            return (max(left,right),)*2
+        return left, right
+
+    def paint_frame(self, p, frame):
+        p.save()
+        p.setClipPath(frame)
+        p.fillPath(frame, QColor(BASE))
+        p.fillRect(0, 0, self.width(), 40, QColor(HEADER))
+        p.restore()
+        p.setPen(QColor(EDGE))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(frame)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        if self.moving_panel:
+            # Keep the stationary run intact as the shared corners and divider
+            # blend in. Window opacity remains independent of the transition.
+            stationary = self.other(self.moving_panel)
+            single = QPainterPath()
+            single.addRoundedRect(stationary.x()+0.5, 0.5, PANEL_WIDTH-1, stationary.height()-1, 14, 14)
+            self.paint_frame(p, single)
+            p.setOpacity(self.effect.opacity())
+        mid = self.width() // 2
+        left, right = self.frame_heights()
+        frame = QPainterPath()
+        common = min(left,right) if self.dual else left
+        frame.addRoundedRect(0.5, 0.5, self.width()-1, common-1, 14, 14)
+        if self.dual and left != right:
+            extension = QPainterPath()
+            x = 0 if left > right else mid
+            extension.addRoundedRect(x+0.5, 0.5, mid-1, max(left,right)-1, 14, 14)
+            frame = frame.united(extension)
+        self.paint_frame(p, frame)
+        if self.dual:
+            p.setPen(QColor(EDGE))
+            p.drawLine(mid, 0, mid, common-1)
+            p.fillRect(mid-6, 12, 12, 20, QColor(HEADER))
+            star(p, mid, 22, 6, MINT)
+            if self.isActiveWindow() and not self.closing_column:
+                active = self.right if self.right.has_panel_focus() else self.left
+                p.setBrush(QColor("#264347"))
+                p.setPen(Qt.NoPen)
+                area = active.brand.geometry().translated(active.pos()).adjusted(-6, 2, 6, -2)
+                p.drawRoundedRect(area, 6, 6)
+        p.end()
+
+    def animations_enabled(self):
+        return motion_enabled() if self.animations is None else self.animations
+
+    @property
+    def closing_column(self):
+        return self.moving_panel is not None and self.transition.endValue() == 0
+
+    def set_animations(self, value):
+        self.animations = value
+        if self.moving_panel and not self.animations_enabled():
+            self.finish_transition()
+        self.persist()
+
+    def toggle_columns(self, keep=None):
+        if self.moving_panel:
+            self.finish_transition()
+        opening = not self.dual
+        if not self.isVisible() or not self.animations_enabled():
+            self.set_dual(opening, keep)
+            return
+        if opening:
+            self.set_dual(True)
+        self.moving_panel = self.other(keep or self.left)
+        self.effect = QGraphicsOpacityEffect()
+        self.moving_panel.setGraphicsEffect(self.effect)
+        self.transition.setDuration(220 if opening else 140)
+        self.transition.setStartValue(0.0 if opening else 1.0)
+        self.transition.setEndValue(1.0 if opening else 0.0)
+        if not opening:
+            self.other(self.moving_panel).update_header()
+        self.blend_panel(self.transition.startValue())
+        self.transition.start()
+
+    def blend_panel(self, value):
+        if self.moving_panel:
+            self.effect.setOpacity(value)
+            direction = 1 if self.moving_panel is self.left else -1
+            x = 0 if direction == 1 else PANEL_WIDTH + PANEL_GAP
+            self.moving_panel.move(x + direction*round(4*(1-value)), 0)
+            self.update()
+
+    def finish_transition(self):
+        self.transition.stop()
+        panel = self.moving_panel
+        self.moving_panel = None
+        panel.setGraphicsEffect(None)
+        self.effect = None
+        if self.transition.endValue() == 0:
+            self.set_dual(False, keep=self.other(panel))
+        else:
+            self.right.move(PANEL_WIDTH+PANEL_GAP,0)
+        self.update()
 
     def set_dual(self, enabled, keep=None):
         if enabled == self.dual:
             return
         if keep is self.right:
+            self.move(self.pos()+self.right.pos())
             self.left,self.right = self.right,self.left
             self.left.side,self.right.side = "Left","Right"
         self.dual = enabled
@@ -934,15 +1156,21 @@ class Overlay(QWidget):
         # Keep the original single-run keys readable by v1.4.
         cfg = dict(self.left.cfg, second_panel=self.right.cfg, two_columns=self.dual,
                    pos=[self.x(),self.y()], alpha=self.windowOpacity())
+        if self.animations is not None:
+            cfg["animations"] = self.animations
         try:
             save(HOME/"settings.json",cfg)
         except OSError:
             self.warning = "Could not save your settings."
 
     def covers(self, rect):
-        return not self.isMinimized() and any(
-            panel.geometry().translated(self.pos()).intersects(rect) for panel in self.panels
-        )
+        if self.isMinimized():
+            return False
+        if not self.dual:
+            return self.geometry().intersects(rect)
+        mid = self.width() // 2
+        return any(QRect(self.x()+i*mid, self.y(), mid, h).intersects(rect)
+                   for i,h in enumerate(self.frame_heights()))
 
     def capture(self):
         for panel in self.panels:
@@ -1027,8 +1255,7 @@ class Overlay(QWidget):
 
     def update_focus(self, previous, current):
         if self.dual:
-            for panel in self.panels:
-                panel.update()
+            self.update()
 
     def eventFilter(self, watched, event):
         # Intercept arrows before the focused button or scroll area consumes them.
@@ -1044,6 +1271,8 @@ class Overlay(QWidget):
         return super().eventFilter(watched, event)
 
     def closeEvent(self,event):
+        if self.moving_panel:
+            self.finish_transition()
         QApplication.instance().removeEventFilter(self)
         QApplication.instance().focusChanged.disconnect(self.update_focus)
         if WIN:

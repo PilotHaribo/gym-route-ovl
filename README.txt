@@ -23,7 +23,12 @@ TWO COLUMNS (EXPERIMENTAL)
 Open the three-dot menu and enable Two columns (experimental). Choose a route
 in each header, then Start or Resume each side independently. Each side
 remembers its own gyms and screen region. Select each game's label separately.
-Both labels must stay visible. Drag either header to move the pair together.
+Both labels must stay visible. Drag either header to move the shared frame.
+Folding one run leaves the game visible beneath it.
+
+The three-dot menu's Animations setting controls menu fades and the transition
+between one and two columns. System default follows Windows animation effects
+or the Qt style on Linux. Choose On or Off to override it for this app only.
 
 Click a panel to focus it for Left, Right and Space. On Windows, Ctrl+Alt
 shortcuts act on the left. Add Shift for the right. Check each panel's
@@ -58,7 +63,7 @@ DURING A RUN
 
 • The three-dot menu offers Starry Dance and Prehistoric 5 under Route.
   Opening the app or switching routes shows the five starting items.
-  LEAD marks the Olivine pair. Start begins at the first gym. Resume
+  Lead marks the Olivine pair. Start begins at the first gym. Resume
   returns to the saved gym for that route. Choose Jump → Starting items
   to review the list mid-run. Tracking pauses while the list is open.
   The included item lists come from the guides' linked teams.
