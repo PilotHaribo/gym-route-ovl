@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.5.0-alpha.1
+gym-route-ovl     /     1.5.0-alpha.2
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -45,12 +45,14 @@ SET UP AUTOMATIC TRACKING
     your game screen. Leave enough horizontal space for longer names. Avoid
     other text, clocks and icons. Esc or right-click cancels.
 3   Two matching readings advance to that city. A blank label or a location
-    outside the route keeps your last fight on screen. The green dot shows
-    the detected city. Scanning means there is no confirmed reading yet.
-4   Press the green button to pause, or use the three-dot menu to select
+   outside the route keeps your last fight on screen. The tracking button
+   shows the detected city or Scanning while it waits for confirmation.
+4   Press the tracking button to pause, or use the three-dot menu to select
     the label again. Repeat setup after moving the game window or changing
     HUD size, display scaling or monitor layout. The selected rectangle
     stays fixed on screen and tracking resumes on next startup if enabled.
+    Clear city selection forgets the box. A box from an earlier version
+    without matching display details must be selected again.
 
 If a city is missed, use Jump or click the city banner. Check Last scan in the
 menu for what the reader saw. Wider text, a larger game UI, more contrast or a
@@ -61,9 +63,11 @@ Move overlay means the panel is covering the selected box.
 
 DURING A RUN
 
-• The three-dot menu offers Starry Dance and Prehistoric 5 under Route.
-  Opening the app or switching routes shows the five starting items.
-  Lead marks the Olivine pair. Start begins at the first gym. Resume
+• Click the route name in the header or use the three-dot menu's Route
+  submenu. Choose Starry Dance, Prehistoric 5, 6 Pillars or 7 Hells.
+  The 7 Hells submenu offers Standard and Lucky Girl Syndrome.
+  Opening the app or switching routes shows the starting items.
+  Lead marks the opening pair. Start begins at the first regular gym. Resume
   returns to the saved gym for that route. Choose Jump → Starting items
   to review the list mid-run. Tracking pauses while the list is open.
   The included item lists come from the guides' linked teams.
@@ -87,13 +91,17 @@ DURING A RUN
 • Collapse with the minus button for the opening play. The title stays
   visible and each move keeps its Pokémon's color. Expand to see
   conditions, warnings and previews. Change opacity from the menu.
-• With focus, use Left and Right for navigation and Space to collapse.
+• Use Left and Right for navigation and J to open Jump. Tab through controls.
+  Space and Enter activate a focused button. Space on the panel folds it.
+  Show notes expands a folded fight with details. Stars are guide markers.
   On Windows try Ctrl+Alt+Left, Ctrl+Alt+Right and Ctrl+Alt+Space from the
   game. The menu shows which shortcuts were available to register. Avoid
   conflicting display or game bindings. Restart returns to Starting items.
 • Starry Dance starts at Olivine in the bundled snapshot. The route and last
   selected gym are remembered. If you skip ahead manually, tracking waits
-  for a different detected city. Pause and resume to rescan in place.
+  for a different detected city. If the previous label was unknown, the
+  first confirmed label after a jump becomes the baseline. A different
+  confirmed city re-arms tracking. Pause and resume to rescan in place.
 
 PREHISTORIC 5
 
@@ -104,6 +112,36 @@ three in addition to the 25 numbered fights. The optional RED opening and
 PI Carlos finish are reminders. The app preserves the guide's abbreviations.
 HH means Helping Hand and Plume means Lava Plume.
 
+6 PILLARS AND 7 HELLS
+
+These routes work offline from guides.json. Open guide shows the original
+Google Doc. The three-dot menu also links to the team on PokéPaste. Each
+panel saves progress separately for both 7 Hells variants. All fight counts
+include the three Striaton leaders. Choose their tabs manually.
+
+6 Pillars follows Potential Plus. Start with Blastoise and Togekiss in
+Lavaridge. The route covers 31 fights and finishes in Nacrene.
+https://docs.google.com/document/d/1Hh0miob_zZeQ2f4GqFQd1tGvUx4TeUXXp9bMePFc6XY/edit
+https://pokepast.es/ff547de2a82247c2
+
+7 Hells / Standard (no item swap)
+DaveTheBabe's 28-fight route uses Togekiss. Start with Aerodactyl and
+Blastoise in Lavaridge. Heal between regions and keep held items in place.
+https://docs.google.com/document/d/14vrMW-L8blZOxYpGTrRUswsCsuwybWR00Kr1dPmxpz0/edit
+https://pokepast.es/08b181627204bba0
+
+7 Hells / Lucky Girl Syndrome (Meloetta)
+Alde's route has 34 fights including optional Mossdeep, Sootopolis,
+Driftveil, Olivine and Blackthorn. Start goes to Lavaridge, fight 02.
+The optional Mossdeep button starts at 01 with Aerodactyl and Excadrill.
+Skip other optional fights with Next, Jump, or automatic city detection.
+Meloetta starts with Choice Scarf. Use Choice Specs for optional Sootopolis,
+restore Scarf for Kanto, then use Specs after Fuchsia for the rest of the run.
+Check Excadrill before starting. The guide calls for Rock Slide if Red Card
+brings it into Fuchsia, while the linked team lists Drill Run instead.
+https://docs.google.com/document/d/1PINJU34XcRW0hsQ5U9TPkbihCMZFkclspFo4HFHu9XE/edit?tab=t.0
+https://pokepast.es/1c5d9427775213d5
+
 DATA AND PRIVACY
 
 On Starry Dance, the app requests the document at startup, every five minutes and
@@ -112,6 +150,14 @@ and caching. The menu shows the time of the last successful fetch. A network
 error or unsupported document format keeps the last usable route. A parsed
 snapshot is bundled for offline use. The original guide is available from the
 menu. Only the guide changes automatically. The application code is local.
+
+If an update removes a saved fight, open Review Starry Dance update.
+Choose a replacement for each affected panel or cancel to defer the update.
+No position changes until all choices are made. Check the original guide
+if a format warning appears. Unreadable cache files fall back to the last
+backup, a legacy copy or the bundled snapshot. A damaged local guide can be
+restored from the ZIP without deleting settings. Only one running instance
+can write to the profile. Use Two columns for simultaneous runs.
 
 The app reads the selected screen area every 550 ms while tracking, even if
 another window is in that spot. Pause before switching tasks. Images and OCR

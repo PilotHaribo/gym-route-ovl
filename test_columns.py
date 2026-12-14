@@ -1,4 +1,5 @@
 """Run with python -m unittest test_columns from the repository root."""
+import copy
 import tempfile
 import threading
 import unittest
@@ -14,7 +15,7 @@ import route
 import vision
 
 
-class ColumnTests(unittest.TestCase):
+class WindowCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.application = QApplication.instance() or QApplication([])
@@ -23,9 +24,10 @@ class ColumnTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         home = Path(directory.name)
+        self.home = home
         for module in (app, route):
             for key in ("HOME", "LEGACY_HOME"):
-                replacement = patch.object(module, key, home)
+                replacement = patch.object(module, key, home if key == "HOME" else home/"legacy")
                 replacement.start()
                 self.addCleanup(replacement.stop)
         self.window = self.open_window()
@@ -39,6 +41,8 @@ class ColumnTests(unittest.TestCase):
         self.addCleanup(window.close)
         return window
 
+
+class ColumnTests(WindowCase):
     def test_same_route_different_progress(self):
         self.left.go(3)
         self.right.go(8)
@@ -152,3 +156,104 @@ class ColumnTests(unittest.TestCase):
             refresh.assert_not_called()
             self.left.syncbtn.click()
             refresh.assert_called_once()
+
+    def test_route_menu_and_independent_variant_progress(self):
+        menu = app.Menu(self.left)
+        self.left.add_routes(menu)
+        self.assertEqual([a.text() for a in menu.actions()],
+                         ["Starry Dance", "Prehistoric 5", "6 Pillars", "7 Hells"])
+        choices = menu.actions()[-1].menu().actions()
+        self.assertEqual([a.text() for a in choices],
+                         ["Standard (no item swap)", "Lucky Girl Syndrome (Meloetta)"])
+        self.left.go(4)
+        self.right.choose_mode(route.STANDARD)
+        self.right.go(12)
+        for action, mode, index in [(menu.actions()[2], route.PILLARS, 7),
+                                    (choices[0], route.STANDARD, 9),
+                                    (choices[1], route.LUCKY, 20)]:
+            action.trigger()
+            self.assertEqual(self.left.mode, mode)
+            self.assertTrue(self.left.setup)
+            self.left.go(index)
+        other = self.open_window()
+        self.assertEqual([(p.mode, p.i) for p in other.panels],
+                         [(route.LUCKY, 20), (route.STANDARD, 12)])
+        for mode, index in [(route.STANDARD, 9), (route.PILLARS, 7), ("Default", 4)]:
+            other.left.choose_mode(mode)
+            other.left.prev.click()
+            self.assertFalse(other.left.setup)
+            self.assertEqual(other.left.i, index)
+            self.assertEqual(other.right.i, 12)
+
+    def test_lucky_start_optional_and_item_changes(self):
+        p = self.left
+        p.choose_mode(route.LUCKY)
+        self.assertFalse(p.prev.isEnabled())
+        p.next.click()
+        self.assertEqual(p.stops[p.i]["name"], "Lavaridge")
+        p.show_setup()
+        optional = next(b for b in p.scroll.widget().findChildren(app.QPushButton)
+                        if "Mossdeep" in b.text())
+        optional.click()
+        self.assertEqual(p.i, 0)
+        p.show_setup()
+        p.prev.click()
+        self.assertFalse(p.setup)
+        self.assertEqual(p.stops[p.i]["name"], "Mossdeep")
+        self.assertEqual([s["name"] for s in p.stops if s.get("optional")],
+                         ["Mossdeep", "Sootopolis", "Driftveil", "Olivine", "Blackthorn"])
+        for town, item in [("Sootopolis", "Specs"), ("Vermilion", "Scarf"),
+                           ("Pastoria", "Specs"), ("Goldenrod", "Specs"), ("Dewford", "Scarf")]:
+            p.go(p.find(town))
+            self.assertIn(item, p.mini.text())
+            self.assertEqual(route.meloetta_item(p.stops[p.i]), "Choice " + item)
+
+    def test_local_guides_ignore_starry_updates(self):
+        w = self.window
+        with patch.object(w, "refresh") as refresh, patch.object(app.QDesktopServices, "openUrl") as opened:
+            for mode in app.GUIDES:
+                self.left.choose_mode(mode)
+                self.left.forward()
+                self.left.syncbtn.click()
+                self.assertEqual(opened.call_args.args[0].toString(), app.GUIDES[mode]["guide"])
+            refresh.assert_not_called()
+        self.left.go(15)
+        self.right.choose_mode(route.PILLARS)
+        self.right.go(8)
+        with patch.object(w, "online", True), patch.object(w.network, "submit") as submit:
+            w.refresh()
+            submit.assert_not_called()
+        fresh = copy.deepcopy(w.data)
+        fresh["routes"]["Default"].reverse()
+        w.apply_download(fresh)
+        self.assertEqual([(p.mode,p.i) for p in w.panels], [(route.LUCKY,15), (route.PILLARS,8)])
+
+    def test_guide_data_and_detection(self):
+        expected = {route.PILLARS: (31, "Nacrene"), route.STANDARD: (28, "Olivine"),
+                    route.LUCKY: (34, "Blackthorn")}
+        for mode, (count, last) in expected.items():
+            stops = app.GUIDES[mode]["stops"]
+            names = [s["name"] for s in stops]
+            towns = list(dict.fromkeys(map(route.city, stops)))
+            self.assertEqual(len(names), count)
+            self.assertEqual(len(set(names)), count)
+            self.assertEqual(names[-1], last)
+            self.assertEqual({s["region"] for s in stops}, route.REGIONS)
+            self.assertEqual(len(app.STARTING_ITEMS[mode]), 6)
+            self.assertEqual([n for n in names if n.startswith("Striaton")],
+                             ["Striaton Fire", "Striaton Grass", "Striaton Water"])
+            for s in stops:
+                self.assertIn(s["name"], route.LEADERS)
+                self.assertEqual(len(s["leads"]), 2)
+                self.assertIn(" + ", s["lines"][0])
+                self.assertEqual(route.identify(route.city(s)+" City", towns), route.city(s))
+                self.assertTrue(app.opening(s,mode))
+            fire = names.index("Striaton Fire")
+            self.assertEqual(route.upcoming(stops,fire,1), [fire+3])
+        stops = app.GUIDES[route.PILLARS]["stops"]
+        self.assertEqual(route.destination(stops,15,"Olivine"), (16,True))
+        self.assertEqual(route.destination(stops,15,"Olivine",False), (18,False))
+        for mode in (route.STANDARD,route.LUCKY):
+            stops = app.GUIDES[mode]["stops"]
+            i = next(i for i,s in enumerate(stops) if s["name"] == "Nimbasa")
+            self.assertEqual(route.destination(stops,i,"Castelia"), (i+1,True))

@@ -4,6 +4,8 @@ import sys
 import re
 import json
 import time
+import route
+import state
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
@@ -15,14 +17,14 @@ if WIN and (ROOT/"Runtime"/"PySide6").exists():
     os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(libs/"plugins"/"platforms")
     dll_path = os.add_dll_directory(str(libs))
 from PySide6.QtCore import (Qt, QEvent, QPoint, QPointF, QRect, QTimer, QSize, QUrl,
-                            QEasingCurve, QVariantAnimation, QPropertyAnimation)
+                            QEasingCurve, QVariantAnimation, QPropertyAnimation, QLockFile)
 from PySide6.QtGui import (QColor, QPainter, QPolygon, QLinearGradient, QFont,
                            QIcon, QPixmap, QImage, QDesktopServices, QCursor, QPainterPath, QPen)
 from PySide6.QtWidgets import (QWidget, QFrame, QVBoxLayout, QHBoxLayout, QApplication,
     QPushButton, QLabel, QScrollArea, QMenu, QSizePolicy, QProgressBar, QAbstractButton,
-    QGraphicsOpacityEffect, QStyle)
+    QGraphicsOpacityEffect, QStyle, QInputDialog, QMessageBox)
 from vision import recognize
-from route import PDF_MODE, destination
+from route import PDF_MODE, PILLARS, STANDARD, LUCKY, destination, load_guides, meloetta_item
 
 MINT="#70edd1"
 TEXT="#f2f6ff"
@@ -33,7 +35,11 @@ BASE="#101623"
 PANEL="#1b2537"
 HEADER="#172133"
 ITEM=re.compile(r"^\w+ to (?:Choice |Life Orb|Wide Lens|Covert Cloak)")
-TITLES={"Default":"Starry Dance", PDF_MODE:PDF_MODE}
+GUIDE_NOTICES = []
+GUIDES = load_guides(GUIDE_NOTICES)
+TITLES = {"Default": "Starry Dance", PDF_MODE: PDF_MODE, PILLARS: PILLARS,
+          STANDARD: "7 Hells · Standard", LUCKY: "7 Hells · Meloetta"}
+HELLS = {STANDARD: "Standard (no item swap)", LUCKY: "Lucky Girl Syndrome (Meloetta)"}
 
 def marked(s,full=False):
     return (s["name"] if full else city(s))+(" ★" if s["star"] else "")
@@ -56,9 +62,10 @@ def pair_html(line):
     return re.sub(r"\b(Arch|Heatran|Blast|Typh|Tork)\b(?: \([^()]+\))?",lambda m:
                   f"<span style='color:{PDF_COLORS[m[1]]}'>{m[0]}</span>",escape(line))
 TINT={"Blastoise":"#84baff","Vanilluxe":"#94ebff","Weezing":"#cbb0ff",
-      "Meloetta":"#ffabd4","Typhlosion":"#ff9896"}
+      "Meloetta":"#ffabd4","Typhlosion":"#ff9896","Togekiss":"#ffce99",
+      "Garchomp":"#ace59b","Aerodactyl":"#cbb0ff","Excadrill":"#ffd47d"}
 
-# The first two rows are the Olivine leads. Keep the lists available offline.
+# Preserve the original five-member teams and their Olivine lead order.
 STARTING_ITEMS = {
     # https://pokepast.es/982e0a5290d40564
     "Default": [
@@ -76,6 +83,8 @@ STARTING_ITEMS = {
         ("Archeops", "Wide Lens", PDF_COLORS["Arch"]),
         ("Torkoal", "Choice Band", PDF_COLORS["Tork"]),
     ],
+    **{mode: [(name, item, TINT[name]) for name, item in guide["items"].items()]
+       for mode, guide in GUIDES.items()},
 }
 
 def opening(stop, mode):
@@ -237,7 +246,7 @@ class Banner(QWidget):
         self.jump=jump
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedHeight(96)
-        self.setToolTip("Jump to a gym")
+        self.setToolTip("Jump to a gym (J)")
         box=layout(self,pad=(16,8,12,8))
         top=layout(horizontal=True)
         top.addWidget(label(f'{stop["region"]}    /    {index+1:02} of {total:02}',12,MINT,600))
@@ -254,12 +263,21 @@ class Banner(QWidget):
         heading.addStretch()
         box.addLayout(heading)
         info=LEADERS.get(stop["name"],"Gym")
+        if stop.get("optional"):
+            info+="   ·   Optional"
         if stop.get("note"):
             detail=re.sub(r"^optional(?:, (?:or )?)?","",stop["note"],flags=re.I)
             if detail: info+="   ·   "+detail
-        box.addWidget(label(info,12,"#d1e1fc",500))
+        self.detail_label=label(info,12,"#d1e1fc",500)
+        self.detail=info
+        self.setToolTip("Jump to a gym (J)\n"+info)
+        self.detail_label.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+        box.addWidget(self.detail_label)
         for child in self.findChildren(QLabel):
             child.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def resizeEvent(self,event):
+        self.detail_label.setText(self.detail_label.fontMetrics().elidedText(self.detail,Qt.ElideRight,self.width()-30))
 
     def mousePressEvent(self,e):
         if e.button()==Qt.LeftButton:
@@ -305,6 +323,8 @@ class Preview(QAbstractButton):
         details=layout(spacing=2)
         row=layout(horizontal=True,spacing=8)
         row.addWidget(label(city(s),14,TEXT,600))
+        if s.get("optional"):
+            row.addWidget(label("Optional",12,GOLD,500))
         if s["star"]:
             row.addWidget(label("★",13,GOLD,700))
         if city(s)=="Striaton":
@@ -324,6 +344,7 @@ class Preview(QAbstractButton):
         arrow=label("")
         arrow.setPixmap(glyph("next"))
         box.addWidget(arrow)
+        self.setFocusPolicy(Qt.StrongFocus)
         self.setAccessibleName(f"Jump to {s['name']}")
         for c in self.findChildren(QLabel):
             c.setAttribute(Qt.WA_TransparentForMouseEvents)
@@ -425,6 +446,18 @@ PANEL_WIDTH = 388
 PANEL_GAP = 8
 
 
+def display_list():
+    return [[s.name(),s.size().width(),s.size().height(),s.devicePixelRatio(),
+             s.geometry().x(),s.geometry().y()] for s in QApplication.screens()]
+
+
+def capture_frame(screen,x,y,w,h):
+    img = screen.grabWindow(0,x,y,w,h).toImage().convertToFormat(QImage.Format_RGB888)
+    if img.isNull():
+        raise OSError("Capture blocked")
+    return bytes(img.constBits()),img.width(),img.height(),img.bytesPerLine()
+
+
 class RoutePanel(QWidget):
     def __init__(self, host, cfg, side):
         super().__init__(host)
@@ -433,13 +466,13 @@ class RoutePanel(QWidget):
         self.side = side
         self.setFixedWidth(PANEL_WIDTH)
         self.setFocusPolicy(Qt.ClickFocus)
-        self.mode=self.cfg.get("mode","Default")
+        self.mode=self.cfg["mode"]
         if self.mode not in self.modes(): self.mode="Default"
         self.smart=self.cfg.get("smart",True)
         self.transit=False
         self.positions=self.cfg.get("positions",{})
-        self.positions.pop("Speedrun",None)
-        self.i=self.find(self.cfg.get("gym") if self.cfg.get("mode") in TITLES else self.positions.get(self.mode))
+        self.signature = cfg.get("display")
+        self.restore_position()
         self.look=self.cfg.get("look",2)
         self.fold=False
         self.setup=True
@@ -484,6 +517,11 @@ class RoutePanel(QWidget):
         strip.addStretch()
         self.syncbtn=button("",self.refresh,"Check for route changes now",height=28,size=12)
         strip.addWidget(self.syncbtn)
+        self.details=button("Show notes",self.toggle_fold,"Expand for conditions and reminders","soft",height=28,size=12)
+        strip.addWidget(self.details)
+        self.alert=button("",host.show_notices,"Show details","soft",height=28,size=12)
+        self.alert.hide()
+        outer.addWidget(self.alert)
         outer.addWidget(self.strip)
         self.scroll=QScrollArea()
         self.scroll.viewport().setAutoFillBackground(False)
@@ -502,12 +540,24 @@ class RoutePanel(QWidget):
         self.next.setIcon(QIcon(glyph("next","#102634")))
         for b in (self.prev,self.jumpbtn,self.next): foot.addWidget(b)
         outer.insertLayout(2,foot)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.scroll.setFocusPolicy(Qt.NoFocus)
+        for previous,following in zip((self.exit_button,self.prev,self.jumpbtn,self.next,self.alert,self.tracker,self.syncbtn),
+                                      (self.prev,self.jumpbtn,self.next,self.alert,self.tracker,self.syncbtn,self.details)):
+            QWidget.setTabOrder(previous,following)
 
     @property
     def stops(self):
         if self.mode == PDF_MODE:
             return self.host.pdf_steps
+        if self.mode in GUIDES:
+            return GUIDES[self.mode]["stops"]
         return self.host.data["routes"][self.mode]
+
+    @property
+    def start_index(self):
+        # Mossdeep precedes the first numbered gym in Lucky Girl Syndrome.
+        return 1 if self.mode == LUCKY else 0
 
     def close_panel(self):
         if self.host.dual:
@@ -522,29 +572,47 @@ class RoutePanel(QWidget):
         menu.deleteLater()
 
     def add_routes(self, menu):
-        for key in self.modes():
-            action = menu.addAction(TITLES[key])
+        def choice(parent, key, title):
+            action = parent.addAction(title)
             action.setCheckable(True)
             action.setChecked(self.mode == key)
-            action.triggered.connect(lambda checked=False, k=key: self.choose_mode(k))
+            action.triggered.connect(lambda checked=False: self.choose_mode(key))
+
+        for key in self.modes():
+            if key not in HELLS:
+                choice(menu, key, TITLES[key])
+        if any(key in self.modes() for key in HELLS):
+            hells = menu.submenu("7 Hells")
+            for key, title in HELLS.items():
+                if key in self.modes():
+                    choice(hells, key, title)
 
     def refresh(self):
         if self.mode == PDF_MODE:
             self.open_pdf()
+        elif self.mode in GUIDES:
+            QDesktopServices.openUrl(QUrl(GUIDES[self.mode]["guide"]))
         else:
             self.host.refresh()
 
     def modes(self):
-        return list(TITLES)
+        return self.host.available
 
     def choose_mode(self,k):
         if k==self.mode: return
-        name=self.stops[self.i]["name"]
-        self.positions[self.mode]=name
+        if not self.setup:
+            self.positions[self.mode]=self.stops[self.i]["name"]
         self.mode=k
-        self.i=self.find(self.positions.get(k))
+        self.restore_position()
         self.show_setup()
-        if k!=PDF_MODE: self.refresh()
+        if k=="Default": self.refresh()
+
+    def restore_position(self):
+        saved=self.positions.get(self.mode)
+        self.i=self.find(saved)
+        if saved and saved!=self.stops[self.i]["name"]:
+            self.host.recovery.append(f"{self.side}: {saved} is missing from {TITLES[self.mode]}. "
+                                      "Start or Jump to choose a new fight. Previous position kept until then.")
 
     def toggle_smart(self):
         self.smart=not self.smart
@@ -553,13 +621,14 @@ class RoutePanel(QWidget):
         self.persist()
 
     def find(self,name):
-        return next((i for i,s in enumerate(self.stops) if s["name"]==name),0)
+        return next((i for i,s in enumerate(self.stops) if s["name"]==name),self.start_index)
 
     def persist(self):
-        self.positions[self.mode]=self.stops[self.i]["name"]
+        if not self.setup or self.mode not in self.positions:
+            self.positions[self.mode]=self.stops[self.i]["name"]
         self.cfg.update(smart=self.smart, positions=self.positions, mode=self.mode,
-                        gym=self.stops[self.i]["name"], look=self.look,
-                        box=self.box, enabled=self.enabled)
+                        gym=self.positions[self.mode], look=self.look,
+                        box=self.box, display=self.signature, enabled=self.enabled)
         self.host.persist()
 
     def show_setup(self):
@@ -569,23 +638,27 @@ class RoutePanel(QWidget):
         self.persist()
 
     def render_setup(self):
+        resume = self.i != self.start_index
         self.progress.setValue(0)
         self.prev.setIcon(QIcon())
         self.prev.setText("Resume")
-        self.prev.setEnabled(self.i>0)
-        self.prev.setToolTip("Resume the saved fight" if self.i else "At the first gym")
-        self.next.setText("Start  ·  "+city(self.stops[0]))
-        self.next.setToolTip("Start from the first gym")
+        self.prev.setEnabled(resume)
+        self.prev.setToolTip("Resume the saved fight" if resume else "At the starting gym")
+        self.next.setText("Start  ·  "+city(self.stops[self.start_index]))
+        self.next.setToolTip("Start from the first regular gym")
         self.mini_city.hide()
         self.mini.hide()
         self.strip.hide()
+        self.update_status()
         self.scroll.show()
         content=QWidget()
         box=layout(content,spacing=8)
+        if self.host.first_run and self is self.host.left:
+            box.addWidget(label("Start, then use ← / → or Jump. Select city label for tracking. Find Two columns in Settings (•••).",13,DIM,500,True))
         header=layout(horizontal=True,pad=(4,4,4,0))
         header.addWidget(label("Starting items",18,TEXT,600))
         header.addStretch()
-        if self.i:
+        if resume:
             header.addWidget(label("Saved  ·  "+self.stops[self.i]["name"],12,DIM,500))
         box.addLayout(header)
         card=panel()
@@ -597,12 +670,22 @@ class RoutePanel(QWidget):
                 rows.addWidget(rule)
             row=layout(horizontal=True,pad=(0,8,0,8),spacing=8)
             row.addWidget(label(name,14,color,600))
-            if index<2 and city(self.stops[0])=="Olivine":
+            is_lead = (name in self.stops[self.start_index]["leads"] if self.mode in GUIDES
+                       else index < 2 and city(self.stops[0]) == "Olivine")
+            if is_lead:
                 row.addWidget(label("Lead",12,DIM))
             row.addStretch()
             row.addWidget(label(item,14,TEXT,600))
             rows.addLayout(row)
         box.addWidget(card)
+        if self.mode == LUCKY:
+            hint = ("Resume with Meloetta holding " + meloetta_item(self.stops[self.i]) + "."
+                    if resume else "Bring Choice Specs for Meloetta’s item swaps.")
+            box.addWidget(label(hint+"\nCheck Excadrill for Rock Slide before Fuchsia.",13,DIM,500,True))
+            box.addWidget(button("Start at Mossdeep (optional)",lambda: self.go(0),
+                                 "Lead with Aerodactyl and Excadrill","soft"))
+        elif self.mode == STANDARD:
+            box.addWidget(label("Standard run · No held-item swaps",13,DIM))
         self.fit_content(content,box)
 
     def update_header(self):
@@ -610,9 +693,11 @@ class RoutePanel(QWidget):
         dual = self.host.dual and (not self.host.closing_column or self is self.host.moving_panel)
         self.badge.setVisible(not dual)
         self.brand.setText(self.side if dual else APP_NAME)
-        self.brand.setVisible(dual or not compact)
+        self.brand.setVisible(dual or (not compact and self.width()>=360))
         self.brand.setStyleSheet("color:" + (MINT if dual else TEXT))
-        self.route_title.setText(TITLES[self.mode])
+        title = TITLES[self.mode]
+        self.route_title.setText(title.replace("7 Hells · ", "7H · ") if compact else title)
+        self.route_title.setToolTip("Choose route · " + HELLS.get(self.mode, title))
         self.exit_button.setToolTip("Hide " + self.side.lower() + " panel" if dual else "Exit")
         self.exit_button.setAccessibleName(self.exit_button.toolTip())
         self.compact.setVisible(not self.setup)
@@ -636,11 +721,21 @@ class RoutePanel(QWidget):
         self.compact.setToolTip("Expand" if self.fold else "Collapse")
         self.compact.setAccessibleName(self.compact.toolTip())
         self.mini_city.setText(f'{self.i+1:02}  {marked(s,True)}')
-        self.mini_city.setVisible(self.fold)
+        narrow=self.width()<360
+        self.mini_city.setVisible(self.fold and not narrow)
         colored=opening(s,self.mode)
-        self.mini.setText(colored)
+        hints = ["Optional"] if s.get("optional") else []
+        if self.mode == LUCKY and "Meloetta" in s["leads"]:
+            hints.append(meloetta_item(s).removeprefix("Choice "))
+        prefix = f"<span style='color:{GOLD}'>{' · '.join(hints)} · </span>" if hints else ""
+        if narrow:
+            prefix=escape(self.mini_city.text())+" · "+prefix
+        self.mini.setText(prefix+colored)
         self.mini.setVisible(self.fold)
-        self.strip.setVisible(not self.fold)
+        self.strip.show()
+        self.syncbtn.setVisible(not self.fold)
+        important = s.get("before") or len(s["lines"])>1 or s.get("note") or s.get("star")
+        self.details.setVisible(bool(self.fold and important))
         self.scroll.setVisible(not self.fold)
         self.update_status()
         content=QWidget()
@@ -653,13 +748,19 @@ class RoutePanel(QWidget):
                     tabs.addWidget(button(t["name"].split()[-1]+(" ★" if t["star"] else ""),lambda n=i:self.go(n),
                         LEADERS.get(t["name"],""),"live" if i==self.i else "soft",height=28))
             box.addLayout(tabs)
+        if s["star"]:
+            box.addWidget(label("★  Guide marker",12,GOLD))
         for line in s.get("before",[]):
             box.addWidget(reminder(line,True))
         moves=panel()
         body=layout(moves,pad=12,spacing=4)
         if len(s["leads"])==2:
-            lead="  <span style='color:#8190ab'>+</span>  ".join(
-                f"<span style='color:{TINT.get(mon,TEXT)}'>{escape(mon)}</span>" for mon in s["leads"])
+            def lead_name(mon):
+                name = escape(mon)
+                if self.mode == LUCKY and mon == "Meloetta":
+                    name += " (" + meloetta_item(s).removeprefix("Choice ") + ")"
+                return f"<span style='color:{TINT.get(mon,TEXT)}'>{name}</span>"
+            lead="  <span style='color:#8190ab'>+</span>  ".join(map(lead_name, s["leads"]))
             body.addWidget(label(lead,13,TEXT,600,True,True))
         body.addWidget(label(colored,16,TEXT,600,True,True))
         notes=[]
@@ -704,6 +805,13 @@ class RoutePanel(QWidget):
         self.scroll.setWidget(content)
         content.setAutoFillBackground(False)
         content.ensurePolished()
+        self.resize_body()
+
+    def resize_body(self):
+        content=self.scroll.widget()
+        if content is None:
+            return
+        box=content.layout()
         wanted=box.totalHeightForWidth(self.width()-24)
         if wanted<0:
             wanted=box.sizeHint().height()
@@ -711,9 +819,9 @@ class RoutePanel(QWidget):
         area = self.host.screen_area()
         # Keep the header and controls under the cursor. Only the bottom edge grows.
         top = self.host.y()
-        chrome=116 if self.setup else 152
-        self.scroll.setFixedHeight(min(max(120,area.bottom()-top+1-chrome),wanted+2))
-        self.scroll.verticalScrollBar().setValue(0)
+        chrome=(116 if self.setup else 152)+(0 if self.alert.isHidden() else 36)
+        self.scroll.setFixedHeight(min(max(36,area.bottom()-top+1-chrome),wanted+2))
+        # Reflow keeps the scroll position. A new body starts at the top.
         self.layout().invalidate()
         h=self.layout().totalHeightForWidth(self.width())
         self.setFixedHeight(h if h>0 else self.layout().sizeHint().height())
@@ -736,7 +844,7 @@ class RoutePanel(QWidget):
 
     def forward(self):
         if self.setup:
-            self.go(0)
+            self.go(self.start_index,starting=True)
         elif self.i==len(self.stops)-1:
             self.show_setup()
         else:
@@ -744,19 +852,21 @@ class RoutePanel(QWidget):
 
     def backward(self):
         if self.setup:
-            if self.i: self.go(self.i)
+            if self.i != self.start_index: self.go(self.i,starting=True)
         elif self.i==0:
             self.show_setup()
         else:
             self.go(self.i-1)
 
-    def go(self,index,auto=False):
+    def go(self,index,auto=False,starting=False):
         if not 0<=index<len(self.stops): return
         self.setup=False
-        if not auto: self.transit=False
-        if not auto and self.enabled:
-            # Suppress the city currently on screen while the user previews/advances.
-            self.detector.last=self.detector.candidate or self.detector.last
+        if not auto:
+            old=self.detector.last or self.detector.candidate
+            manual=self.enabled and not starting
+            self.reset_scan()
+            if manual:
+                self.detector=Detector(old,hold_first=not old)
         self.i=index
         self.render()
         self.persist()
@@ -775,7 +885,8 @@ class RoutePanel(QWidget):
             if s["region"]!=group:
                 group=s["region"]
                 sub=menu.submenu(group)
-            act=sub.addAction(f'{i+1:02}   {marked(s,True)}')
+            suffix = " · Optional" if s.get("optional") else ""
+            act=sub.addAction(f'{i+1:02}   {marked(s,True)}{suffix}')
             act.setCheckable(True)
             act.setChecked(not self.setup and i==self.i)
             act.triggered.connect(lambda checked=False,n=i:self.go(n))
@@ -815,9 +926,12 @@ class RoutePanel(QWidget):
             option(sub, title, lambda v=value:self.host.set_animations(v),
                    self.host.animations is value)
         m.addSeparator()
+        if self.host.pending:
+            option(m,"Review Starry Dance update…",self.host.show_notices)
         option(m,"Select city label…",self.select)
         if self.box:
             option(m,"Pause tracking" if self.enabled else "Resume tracking",self.track)
+            option(m,"Clear city selection",self.clear_box)
         if self.scan_note: info("Last scan   ·   "+self.scan_note[:38])
         if WIN:
             info(self.host.shortcut_hint(self))
@@ -826,6 +940,10 @@ class RoutePanel(QWidget):
         m.addSeparator()
         if self.mode==PDF_MODE:
             option(m,"Open Prehistoric 5 PDF",self.open_pdf)
+        elif self.mode in GUIDES:
+            option(m,"Open route guide",self.refresh)
+            option(m,"Open team on PokéPaste",
+                   lambda:QDesktopServices.openUrl(QUrl(GUIDES[self.mode]["team"])))
         else:
             info("Route data   ·   "+time.strftime("%d %b %Y, %H:%M",time.localtime(self.host.data["at"])))
             if self.host.warning: info(self.host.warning[:66])
@@ -838,12 +956,15 @@ class RoutePanel(QWidget):
         m.deleteLater()
 
     def update_status(self):
-        title="Select city label" if not self.box else "Resume tracking"
-        if self.enabled:
-            title="●  "+(self.problem or (self.detector.last if self.detector.candidate else None) or "Scanning…")
-            if self.transit and self.detector.candidate and not self.problem:
-                title+="  ·  Transit"
+        title="Select city label" if not self.box else "Paused · Resume"
+        if self.enabled and not self.setup:
+            if self.problem:
+                title=self.problem+" · Pause"
+            else:
+                town=self.detector.last if self.detector.candidate else None
+                title=("Transit" if self.transit else town or "Scanning")+" · Pause"
         self.tracker.setText(title)
+        self.tracker.setAccessibleName(title)
         self.tracker.setToolTip(("Pause tracking   ·   "+self.scan_note) if self.enabled else
                                "Select the location text in PokeMMO" if not self.box else "Resume automatic detection")
         self.tracker.setObjectName("live" if self.enabled and not self.problem else "soft")
@@ -852,16 +973,33 @@ class RoutePanel(QWidget):
         if self.mode==PDF_MODE:
             self.syncbtn.setText("Open PDF  ↗")
             self.syncbtn.setToolTip("Open the included Prehistoric 5 guide")
+        elif self.mode in GUIDES:
+            self.syncbtn.setText("Open guide  ↗")
+            self.syncbtn.setToolTip("Open " + HELLS.get(self.mode,TITLES[self.mode]) + " in Google Docs")
         else:
             self.syncbtn.setText("↻  "+self.host.status)
             self.syncbtn.setToolTip(self.host.warning or "Click to refresh. Checks every five minutes.")
 
     problem=""
-    def reset_scan(self):
+    def reset_scan(self, keep_city=False):
         self.transit=False
         self.epoch+=1
-        self.detector=Detector()
+        # A sync or temporary hide discards unfinished readings, but the
+        # already confirmed label still belongs to the same run.
+        self.detector=(Detector(self.detector.last,self.detector.hold_first)
+                       if keep_city else Detector())
         self.scan_note=self.problem=""
+
+    def hideEvent(self,event):
+        self.reset_scan(keep_city=True)
+        super().hideEvent(event)
+
+    def clear_box(self):
+        self.box=self.signature=None
+        self.enabled=False
+        self.reset_scan()
+        self.update_status()
+        self.persist()
 
     def track(self):
         if not self.box:
@@ -874,9 +1012,16 @@ class RoutePanel(QWidget):
 
     def select(self):
         if self.host.selecting: return
+        if not self.box:
+            answer=QMessageBox.question(self,"Select city label",
+                "Tracking reads a fixed screen rectangle, including other windows that cover it. "
+                "Images and text stay in memory. Pause before switching tasks. Continue?",
+                QMessageBox.Yes | QMessageBox.Cancel,QMessageBox.Cancel)
+            if answer != QMessageBox.Yes:
+                return
         self.host.selecting = True
         for panel in self.host.panels:
-            panel.epoch += 1
+            panel.reset_scan()
         for screen in QApplication.screens():
             p=Picker(screen,self.finish_select,self.side if self.host.dual else "")
             self.pickers.append(p)
@@ -893,53 +1038,74 @@ class RoutePanel(QWidget):
             p.deleteLater()
         self.pickers.clear()
         if r:
+            screens=display_list()
+            if not state.valid_box(r,screens):
+                self.clear_box()
+                return
+            self.signature=next(d for d in screens if d[0]==r[0])
             self.box=r
             self.enabled=True
             self.reset_scan()
             self.persist()
         self.update_status()
 
+    def can_read(self):
+        return (self.enabled and not self.setup and self in self.host.panels and
+                self.isVisible() and not self.host.selecting and not self.host.isMinimized())
+
     def capture(self):
-        if self.setup or not self.enabled or self.read or self.host.selecting or QApplication.activePopupWidget(): return
+        if not self.can_read() or self.read or QApplication.activePopupWidget():
+            return
+        if not self.signature or not state.valid_box(self.box,display_list(),self.signature):
+            self.host.recovery.append("Display changed. Select the city label again.")
+            self.clear_box()
+            return
         name,x,y,w,h=self.box
-        scr=next((s for s in QApplication.screens() if s.name()==name),None)
-        if not scr or not QRect(QPoint(),scr.size()).contains(QRect(x,y,w,h)):
-            self.problem="Reselect label"
-        elif self.host.covers(QRect(x,y,w,h).translated(scr.geometry().topLeft())):
-            self.problem="Move overlay"
-        else:
-            img=scr.grabWindow(0,x,y,w,h).toImage().convertToFormat(QImage.Format_RGB888)
-            if img.isNull():
-                self.problem="Capture blocked"
+        try:
+            scr=next(s for s in QApplication.screens() if s.name()==name)
+            if self.host.covers(QRect(x,y,w,h).translated(scr.geometry().topLeft())):
+                self.problem="Move overlay"
             else:
+                pixels=capture_frame(scr,x,y,w,h)
                 self.problem=""
-                pixels=(bytes(img.constBits()),img.width(),img.height(),img.bytesPerLine())
-                towns=list(dict.fromkeys(city(s) for s in self.stops))
-                self.read=self.reader.submit(recognize,pixels,towns)
-                self.read_epoch=self.epoch
+        except (OSError,RuntimeError,StopIteration,ValueError):
+            self.problem="Capture blocked"
         if self.problem:
             self.scan_note=self.problem
             self.detector.observe(None)
             self.update_status()
+            return
+        towns=list(dict.fromkeys(city(s) for s in self.stops))
+        self.read=self.reader.submit(recognize,pixels,towns)
+        self.read_epoch=self.epoch
 
     def open_pdf(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(ROOT/"Prehistoric 5.pdf")))
 
     def poll(self):
-        if self.read and self.read.done():
-            try:
-                if self.read_epoch==self.epoch and self.enabled and not self.setup and self in self.host.panels:
-                    town,self.scan_note=self.read.result()
-                    self.scan_note=self.scan_note or "No text found"
-                    new=self.detector.observe(town)
-                    if new:
-                        target,self.transit=destination(self.stops,self.i,new,self.smart)
-                        if target!=self.i: self.go(target,True)
-            except Exception as e:
-                self.problem="OCR error"
-                self.scan_note=str(e)[:100]
-            self.read=None
-            self.update_status()
+        if not self.read or not self.read.done():
+            return
+        future,self.read=self.read,None
+        if self.read_epoch!=self.epoch or not self.can_read():
+            return
+        try:
+            town,self.scan_note=future.result()
+        except Exception:
+            self.problem="OCR error"
+            self.scan_note="Check the OCR runtime and English model."
+            self.detector.observe(None)
+        else:
+            self.problem=""
+            self.scan_note=self.scan_note or "No text found"
+            new=self.detector.observe(town)
+            if new:
+                target,self.transit=destination(self.stops,self.i,new,self.smart)
+                if target!=self.i:
+                    try:
+                        self.go(target,True)
+                    except Exception:
+                        self.problem="Display error"
+        self.update_status()
 
 class Overlay(QWidget):
     """One desktop window. Each column owns its run, detector and OCR worker."""
@@ -957,34 +1123,57 @@ class Overlay(QWidget):
         self.transition.valueChanged.connect(self.blend_panel)
         self.transition.finished.connect(self.finish_transition)
         self.moving_panel = None
-        self.data = load()
-        self.pdf_steps = json.loads((ROOT/"prehistoric.json").read_text(encoding="utf-8"))
-        self.network = ThreadPoolExecutor(1)
-        self.fetch = None
+        notices = list(GUIDE_NOTICES)
+        self.pending = None
+        self.save_error = ""
+        self.review_error = ""
         self.status = "Offline copy"
         self.warning = ""
-        settings = HOME/"settings.json"
-        if not settings.exists():
-            settings = LEGACY_HOME/"settings.json"
         try:
-            cfg = json.loads(settings.read_text(encoding="utf-8"))
-            if not isinstance(cfg, dict):
-                cfg = {}
-        except (OSError,ValueError):
-            cfg = {}
-        secondary = cfg.pop("second_panel", {})
-        if not isinstance(secondary, dict):
-            secondary = {}
-        self.dual = bool(cfg.pop("two_columns", False))
-        self.animations = cfg.pop("animations", None)
-        if not isinstance(self.animations, bool):
-            self.animations = None
-        self.setWindowOpacity(cfg.pop("alpha",1.0))
+            self.data = load(notices)
+        except ValueError as exc:
+            self.data = None
+            notices.append(str(exc))
+        try:
+            self.pdf_steps = route.checked_stops(route.read_json(ROOT/"prehistoric.json"),PDF_MODE)
+        except (ValueError,OSError):
+            self.pdf_steps = []
+            notices.append("Prehistoric 5 unavailable. Restore prehistoric.json.")
+        self.available = [k for k in TITLES if k in GUIDES or
+                          (k == "Default" and self.data) or (k == PDF_MODE and self.pdf_steps)]
+        if not self.available:
+            raise RuntimeError("No usable route. Restore snapshot.json, prehistoric.json or guides.json from the full ZIP.")
+        self.network = ThreadPoolExecutor(1)
+        self.fetch = None
+        raw = {}
+        self.first_run = True
+        for path in (HOME/"settings.json",LEGACY_HOME/"settings.json"):
+            try:
+                raw = route.read_json(path)
+                if not isinstance(raw,dict):
+                    raise ValueError
+                self.first_run = False
+                break
+            except FileNotFoundError:
+                continue
+            except (OSError,ValueError):
+                notices.append("Unreadable settings. Trying legacy settings or defaults.")
         area = QApplication.primaryScreen().availableGeometry()
-        self.move(*cfg.pop("pos",[area.right()-PANEL_WIDTH-24,area.top()+80]))
+        prefs = state.settings(raw,self.available,display_list(),
+                               [area.right()-PANEL_WIDTH-24,area.top()+80],notices)
+        self.dual = prefs["dual"]
+        self.animations = prefs["animations"]
+        self.setWindowOpacity(prefs["alpha"])
+        self.move(*prefs["pos"])
+        cfg,secondary = prefs["left"],prefs["right"]
+        self.recovery = list(dict.fromkeys(notices))
         self.left = RoutePanel(self, cfg, "Left")
         self.right = RoutePanel(self, secondary, "Right")
+        self.refit = QTimer(self)
+        self.refit.setSingleShot(True)
+        self.refit.timeout.connect(self.reflow)
         self.layout_panels()
+        self.update_notices()
         QApplication.instance().installEventFilter(self)
         QApplication.instance().focusChanged.connect(self.update_focus)
         if online:
@@ -1012,14 +1201,58 @@ class Overlay(QWidget):
         screen = QApplication.screenAt(self.pos()+QPoint(36,20)) or QApplication.primaryScreen()
         return screen.availableGeometry()
 
-    def layout_panels(self):
-        width = 2*PANEL_WIDTH+PANEL_GAP if self.dual else PANEL_WIDTH
-        area = self.screen_area()
-        self.setFixedWidth(width)
+    def moveEvent(self,event):
+        super().moveEvent(event)
+        if hasattr(self,"refit"):
+            self.refit.start(60)
+
+    def showEvent(self,event):
+        super().showEvent(event)
+        if not hasattr(self,"observed_screen"):
+            self.observed_screen=None
+            self.windowHandle().screenChanged.connect(self.watch_screen)
+        self.watch_screen(self.windowHandle().screen())
+
+    def watch_screen(self,screen):
+        if screen and screen!=self.observed_screen:
+            self.observed_screen=screen
+            screen.availableGeometryChanged.connect(self.reflow)
+            screen.logicalDotsPerInchChanged.connect(self.reflow)
+            self.refit.start(60)
+
+    def reflow(self):
+        if not self.isVisible():
+            return
+        if self.width()!=self.target_width():
+            self.layout_panels()
+        else:
+            self.clamp_position()
+            for panel in self.panels:
+                panel.resize_body()
+
+    def target_width(self):
+        available=self.screen_area().width()
+        if self.dual:
+            return 2*min(PANEL_WIDTH,(available-PANEL_GAP)//2)+PANEL_GAP
+        return min(PANEL_WIDTH,available)
+
+    def clamp_position(self):
+        area=self.screen_area()
+        width=self.width()
         self.move(max(area.left(),min(self.x(),area.right()-width+1)),
                   max(area.top(),min(self.y(),area.bottom()-300)))
+
+    def layout_panels(self):
+        width=self.target_width()
+        self.setFixedWidth(width)
+        column=(width-PANEL_GAP)//2 if self.dual else width
+        for p in (self.left,self.right):
+            p.setFixedWidth(column)
+            p.prev.setFixedWidth(64 if column<360 else 80)
+            p.jumpbtn.setFixedWidth(64 if column<360 else 80)
+        self.clamp_position()
         self.left.move(0,0)
-        self.right.move(PANEL_WIDTH+PANEL_GAP,0)
+        self.right.move(column+PANEL_GAP,0)
         self.left.show()
         self.right.setVisible(self.dual)
         for panel in self.panels:
@@ -1056,7 +1289,7 @@ class Overlay(QWidget):
             # blend in. Window opacity remains independent of the transition.
             stationary = self.other(self.moving_panel)
             single = QPainterPath()
-            single.addRoundedRect(stationary.x()+0.5, 0.5, PANEL_WIDTH-1, stationary.height()-1, 14, 14)
+            single.addRoundedRect(stationary.x()+0.5, 0.5, stationary.width()-1, stationary.height()-1, 14, 14)
             self.paint_frame(p, single)
             p.setOpacity(self.effect.opacity())
         mid = self.width() // 2
@@ -1120,7 +1353,7 @@ class Overlay(QWidget):
         if self.moving_panel:
             self.effect.setOpacity(value)
             direction = 1 if self.moving_panel is self.left else -1
-            x = 0 if direction == 1 else PANEL_WIDTH + PANEL_GAP
+            x = 0 if direction == 1 else self.left.width() + PANEL_GAP
             self.moving_panel.move(x + direction*round(4*(1-value)), 0)
             self.update()
 
@@ -1133,7 +1366,7 @@ class Overlay(QWidget):
         if self.transition.endValue() == 0:
             self.set_dual(False, keep=self.other(panel))
         else:
-            self.right.move(PANEL_WIDTH+PANEL_GAP,0)
+            self.right.move(self.left.width()+PANEL_GAP,0)
         self.update()
 
     def set_dual(self, enabled, keep=None):
@@ -1144,24 +1377,77 @@ class Overlay(QWidget):
             self.left,self.right = self.right,self.left
             self.left.side,self.right.side = "Left","Right"
         self.dual = enabled
-        self.right.epoch += 1
+        self.right.reset_scan(keep_city=True)
         self.layout_panels()
         if WIN and self.online:
             self.register_keys()
         self.persist()
-        if enabled and self.right.mode != PDF_MODE:
+        if enabled and self.right.mode == "Default":
             self.refresh()
 
-    def persist(self):
-        # Keep the original single-run keys readable by v1.4.
+    def settings_data(self):
         cfg = dict(self.left.cfg, second_panel=self.right.cfg, two_columns=self.dual,
                    pos=[self.x(),self.y()], alpha=self.windowOpacity())
         if self.animations is not None:
             cfg["animations"] = self.animations
+        return cfg
+
+    def persist(self):
         try:
-            save(HOME/"settings.json",cfg)
+            save(HOME/"settings.json",self.settings_data())
+            self.save_error=""
         except OSError:
-            self.warning = "Could not save your settings."
+            self.save_error="Settings not saved. Check folder access and free space."
+        self.update_notices()
+
+    def update_notices(self):
+        notice = (self.save_error or self.review_error or
+                  ("Review Starry Dance update" if self.pending else "") or
+                  (self.recovery[0] if self.recovery else ""))
+        for panel in self.panels:
+            was_hidden=panel.alert.isHidden()
+            panel.alert.setText(panel.alert.fontMetrics().elidedText(notice,Qt.ElideRight,panel.width()-44))
+            panel.alert.setToolTip(notice)
+            panel.alert.setVisible(bool(notice))
+            if was_hidden == bool(notice):
+                panel.resize_body()
+            panel.update_status()
+
+    def defer_update(self):
+        self.pending=None
+        self.status="Update deferred"
+        self.warning="Keeping the current route."
+        self.update_notices()
+
+    def show_notices(self):
+        messages = [m for m in [self.save_error,self.review_error,*self.recovery] if m]
+        if messages:
+            QMessageBox.information(self,"Route status","\n".join(messages))
+            self.recovery.clear()
+            self.review_error=""
+            self.update_notices()
+        if not self.pending:
+            return
+        fresh,missing=self.pending
+        choices={}
+        names=[s["name"] for s in fresh["routes"]["Default"]]
+        if len(names)<.75*len(self.data["routes"]["Default"]):
+            answer=QMessageBox.question(self,"Review shorter route",
+                f"The guide has dropped from {len(self.data['routes']['Default'])} fights to {len(names)}. "
+                "Check the original guide before accepting. Use the shorter route?",
+                QMessageBox.Yes | QMessageBox.Cancel,QMessageBox.Cancel)
+            if answer!=QMessageBox.Yes:
+                self.defer_update()
+                return
+        for side,old in missing.items():
+            name,ok=QInputDialog.getItem(self,"Review Starry Dance update",
+                f"{side} panel no longer has {old} in the new guide.\n"
+                "Choose a replacement or cancel to defer the whole update.",names,0,False)
+            if not ok:
+                self.defer_update()
+                return
+            choices[side]=name
+        self.apply_download(fresh,choices,reviewed=True)
 
     def covers(self, rect):
         if self.isMinimized():
@@ -1177,42 +1463,115 @@ class Overlay(QWidget):
             panel.capture()
 
     def refresh(self):
-        if not self.online or self.fetch or all(p.mode==PDF_MODE for p in self.panels):
+        if not self.online or self.fetch or self.pending or not any(p.mode=="Default" for p in self.panels):
             return
         self.status = "Checking…"
         self.fetch = self.network.submit(download)
         for panel in self.panels:
             panel.update_status()
 
-    def apply_download(self, fresh):
-        changed = fresh["routes"] != self.data["routes"]
-        names = {p:p.stops[p.i]["name"] for p in (self.left,self.right)}
-        self.data = fresh
-        self.status = "Live  "+time.strftime("%H:%M")
-        self.warning = ""
-        if changed:
-            for panel,name in names.items():
-                if panel.mode != PDF_MODE:
-                    panel.reset_scan()
-                    panel.i = panel.find(name)
-                    if panel in self.panels:
-                        panel.render()
-                    panel.persist()
+    def reject_update(self,message):
+        self.status="Needs review"
+        self.warning=self.review_error=message
+        self.update_notices()
+
+    def apply_download(self, fresh, choices=None, reviewed=False):
+        panels=(self.left,self.right)
         try:
-            save(HOME/"route.json",fresh)
-        except OSError:
-            self.warning = "Sync succeeded, but the cache could not be saved."
+            fresh=route.validate(fresh)
+        except ValueError:
+            self.reject_update("Guide format changed. Check the original guide. Saved route retained.")
+            return
+        stops=fresh["routes"]["Default"]
+        saved={p.side:p.stops[p.i]["name"] if p.mode=="Default" and not p.setup else p.positions.get("Default")
+               for p in panels}
+        for p in panels:
+            if p.mode=="Default" and not saved[p.side]:
+                saved[p.side]=p.stops[p.i]["name"]
+        missing,plan=state.reconcile(stops,saved,choices or {})
+        if missing or (not reviewed and len(stops)<.75*len(self.data["routes"]["Default"])):
+            self.pending=(fresh,missing)
+            self.status="Needs review"
+            self.warning="The route has changed. Review or defer this update."
+            self.update_notices()
+            return
+        previous=self.data
+        changed=fresh["routes"]!=previous["routes"]
+        old=[(p,p.i,dict(p.positions),dict(p.cfg)) for p in panels]
+        focused=self.focusWidget()
+        focus_panel=next((p for p in panels if p.has_panel_focus()),None)
+        focus_preview=isinstance(focused,Preview)
+        cache=HOME/"route.json"
+        phase="display"
+        try:
+            self.data=fresh
+            if changed:
+                for p in panels:
+                    if p.side not in plan:
+                        continue
+                    idx=plan[p.side]
+                    p.positions["Default"]=stops[idx]["name"]
+                    p.cfg["positions"]=p.positions
+                    if p.mode=="Default":
+                        p.i=idx
+                        p.cfg["gym"]=p.positions["Default"]
+                for p in self.panels:
+                    if p.mode=="Default":
+                        p.render()
+            phase="cache"
+            if cache.exists():
+                save(HOME/"route.backup.json",previous)
+            had_cache=cache.exists()
+            save(cache,fresh)
+            if choices:
+                phase="settings"
+                try:
+                    save(HOME/"settings.json",self.settings_data())
+                except OSError:
+                    if had_cache:
+                        (HOME/"route.backup.json").replace(cache)
+                    else:
+                        cache.unlink(missing_ok=True)
+                    raise
+        except Exception:
+            self.data=previous
+            for p,index,positions,cfg in old:
+                p.i=index
+                p.positions=positions
+                p.cfg=cfg
+                p.cfg["positions"]=positions
+            for p in self.panels:
+                if p.mode=="Default" and changed:
+                    try:
+                        p.render()
+                    except Exception:
+                        phase="display"
+            self.reject_update(f"Update failed ({phase}). Previous route retained.")
+            return
+        finally:
+            if focus_panel and focus_preview:
+                focus_panel.jumpbtn.setFocus()
+        for p in panels:
+            if p.mode=="Default":
+                p.reset_scan(keep_city=True)
+        self.pending=None
+        self.review_error=self.warning=""
+        self.status="Live  "+time.strftime("%H:%M")
+        self.update_notices()
 
     def poll(self):
         if self.fetch and self.fetch.done():
+            future,self.fetch=self.fetch,None
             try:
-                self.apply_download(self.fetch.result())
-            except Exception as error:
-                self.status = "Saved route"
-                self.warning = "Using saved route. "+str(error)[:90]
-            self.fetch = None
-            for panel in self.panels:
-                panel.update_status()
+                fresh=future.result()
+            except ValueError:
+                self.reject_update("Guide structure needs review. Open the source guide. Saved route retained.")
+            except Exception:
+                self.status="Saved route"
+                self.warning="Network unavailable. Using the saved route."
+                self.update_notices()
+            else:
+                self.apply_download(fresh)
         for panel in (self.left,self.right):
             panel.poll()
 
@@ -1263,6 +1622,17 @@ class Overlay(QWidget):
                 and isinstance(watched, QWidget) and watched.window() is self
                 and not QApplication.activePopupWidget() and not self.selecting):
             target = self.right if self.dual and self.right.has_panel_focus() else self.left
+            if event.key()==Qt.Key_J:
+                if not event.isAutoRepeat():
+                    target.jump(anchored=True)
+                return True
+            if isinstance(watched,QAbstractButton):
+                if event.key() in (Qt.Key_Return,Qt.Key_Enter):
+                    if not event.isAutoRepeat():
+                        watched.click()
+                    return True
+                if event.key()==Qt.Key_Space:
+                    return False
             action = {Qt.Key_Left:target.backward, Qt.Key_Right:target.forward,
                       Qt.Key_Space:target.toggle_fold}.get(event.key())
             if action:
@@ -1288,6 +1658,11 @@ def main():
     app=QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(VERSION)
+    HOME.mkdir(parents=True,exist_ok=True)
+    lock=QLockFile(str(HOME/"overlay.lock"))
+    lock.setStaleLockTime(0)
+    if not lock.tryLock(0):
+        raise RuntimeError("Cannot lock settings. Close the other overlay or check folder access.")
     window=Overlay()
     window.show()
     return app.exec()

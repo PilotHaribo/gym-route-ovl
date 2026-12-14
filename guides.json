@@ -1,0 +1,889 @@
+{
+  "6 Pillars": {
+    "guide": "https://docs.google.com/document/d/1Hh0miob_zZeQ2f4GqFQd1tGvUx4TeUXXp9bMePFc6XY/edit",
+    "team": "https://pokepast.es/ff547de2a82247c2",
+    "items": {
+      "Blastoise": "Choice Scarf",
+      "Togekiss": "Choice Specs",
+      "Typhlosion": "Choice Specs",
+      "Vanilluxe": "Choice Scarf",
+      "Weezing": "Choice Band",
+      "Garchomp": "Choice Band"
+    },
+    "stops": [
+      {
+        "name": "Lavaridge",
+        "region": "Hoenn",
+        "leads": ["Blastoise", "Togekiss"],
+        "lines": [
+          "Water Spout + Helping Hand",
+          "Vs. Houndoom or Lv. 85 Arcanine: Togekiss uses Hyper Voice instead.",
+          "[Heal if Blastoise took damage.]"
+        ]
+      },
+      {
+        "name": "Dewford",
+        "region": "Hoenn",
+        "leads": ["Blastoise", "Vanilluxe"],
+        "lines": ["Water Spout + Blizzard"]
+      },
+      {
+        "name": "Fortree",
+        "region": "Hoenn",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Explosion",
+          "Then Typhlosion and Togekiss use Eruption + Hyper Voice.",
+          "Vs. Swellow: Fake Out on Swellow + Explosion. Follow with Vanilluxe’s Blizzard + Togekiss’s Hyper Voice."
+        ]
+      },
+      {
+        "name": "Mauville",
+        "region": "Hoenn",
+        "leads": ["Typhlosion", "Garchomp"],
+        "lines": [
+          "Eruption + Dragon Claw",
+          "Vs. Zebstrika: Replace Garchomp with Togekiss for Hyper Voice.",
+          "[Heal after this fight.]"
+        ]
+      },
+      {
+        "name": "Rustboro",
+        "region": "Hoenn",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": ["Water Spout + Assurance"]
+      },
+      {
+        "name": "Petalburg",
+        "region": "Hoenn",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Explosion",
+          "Vs. Stantler or Blissey: Eruption + Hyper Voice next.",
+          "Vs. Spinda: Blizzard + Earthquake next.",
+          "Vs. Chansey: Eruption + Blizzard next.",
+          "Vs. Kecleon: Earthquake + Hyper Voice next.",
+          "[Heal before Kanto.]"
+        ]
+      },
+      {
+        "name": "Vermilion",
+        "region": "Kanto",
+        "leads": ["Typhlosion", "Garchomp"],
+        "lines": [
+          "Eruption + Dragon Claw",
+          "Vs. Politoed: Eruption + Earthquake, then Blizzard + Earthquake.",
+          "[Heal if Typhlosion fainted.]"
+        ]
+      },
+      {
+        "name": "Celadon",
+        "region": "Kanto",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Explosion",
+          "Then use Eruption + Hyper Voice.",
+          "Vs. Victreebel: Follow with Eruption + Dragon Claw instead."
+        ]
+      },
+      {
+        "name": "Saffron",
+        "region": "Kanto",
+        "leads": ["Typhlosion", "Garchomp"],
+        "lines": [
+          "Eruption + Dragon Claw",
+          "Vs. Espeon or Wobbuffet: Eruption + Earthquake, then Hyper Voice + Earthquake.",
+          "[Heal after this fight.]"
+        ]
+      },
+      {
+        "name": "Pewter",
+        "region": "Kanto",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Assurance or Explosion",
+          "Vs. Golem or Toxicroak: Use Assurance.",
+          "Vs. Ludicolo or Aerodactyl: Use Explosion, then Hyper Voice + Earthquake.",
+          "Vs. Swampert: Use Explosion, then Eruption + Hyper Voice.",
+          "[Heal if Weezing fainted.]"
+        ]
+      },
+      {
+        "name": "Cerulean",
+        "region": "Kanto",
+        "leads": ["Garchomp", "Weezing"],
+        "lines": [
+          "Sunny Day + Explosion",
+          "Then use Eruption + Hyper Voice.",
+          "[Heal before Sinnoh.]"
+        ]
+      },
+      {
+        "name": "Sunyshore",
+        "region": "Sinnoh",
+        "leads": ["Blastoise", "Togekiss"],
+        "lines": [
+          "Water Spout + Hyper Voice",
+          "Vs. Jolteon: Water Spout + Helping Hand.",
+          "Vs. Lanturn: X Special on Togekiss + Hyper Voice."
+        ]
+      },
+      {
+        "name": "Veilstone",
+        "region": "Sinnoh",
+        "leads": ["Typhlosion", "Togekiss"],
+        "lines": [
+          "Eruption + Helping Hand",
+          "Vs. Infernape: X Special on Togekiss + Hyper Voice, then Eruption.",
+          "Vs. Mienshao: Incinerate + Hyper Voice.",
+          "[Heal if Typhlosion took damage.]"
+        ]
+      },
+      {
+        "name": "Eterna",
+        "region": "Sinnoh",
+        "leads": ["Typhlosion", "Togekiss"],
+        "lines": [
+          "Eruption + Hyper Voice",
+          "Vs. Ninetales: On turn 2, use Eruption and switch Togekiss to Weezing for Assurance.",
+          "Vs. Whimsicott: Open with Eruption and switch Togekiss to Weezing. Then use Eruption + Incinerate."
+        ]
+      },
+      {
+        "name": "Oreburgh",
+        "region": "Sinnoh",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Assurance on Cradily",
+          "Vs. Probopass: Water Spout and switch Weezing to Vanilluxe, then Water Spout + Blizzard.",
+          "[Heal if Weezing fainted.]"
+        ]
+      },
+      {
+        "name": "Pastoria",
+        "region": "Sinnoh",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Fake Out on Sharpedo + Explosion",
+          "Then use Hyper Voice + Earthquake.",
+          "[Heal if Garchomp took damage.]"
+        ]
+      },
+      {
+        "name": "Cianwood",
+        "region": "Johto",
+        "leads": ["Togekiss", "Garchomp"],
+        "lines": [
+          "Hyper Voice + Earthquake",
+          "Vs. Granbull lead: Hyper Voice + X Special on Togekiss. Use Earthquake from turn 2."
+        ]
+      },
+      {
+        "name": "Goldenrod",
+        "region": "Johto",
+        "leads": ["Garchomp", "Togekiss"],
+        "lines": [
+          "Earthquake + Hyper Voice",
+          "If Garchomp faints: Bring in Typhlosion.",
+          "[Heal after this fight.]"
+        ],
+        "before": ["Put Garchomp first and Togekiss second."]
+      },
+      {
+        "name": "Olivine",
+        "region": "Johto",
+        "leads": ["Typhlosion", "Weezing"],
+        "lines": [
+          "Eruption + Assurance",
+          "Vs. Metagross: Eruption + X Special on Typhlosion. Start Assurance on turn 2."
+        ]
+      },
+      {
+        "name": "Violet",
+        "region": "Johto",
+        "leads": ["Blastoise", "Vanilluxe"],
+        "lines": [
+          "Water Spout + Blizzard",
+          "Vs. Pidgeot: X Speed on Vanilluxe + Blizzard, then Water Spout + Blizzard.",
+          "Vs. Zapdos: Water Spout + Ice Beam on either target."
+        ]
+      },
+      {
+        "name": "Azalea",
+        "region": "Johto",
+        "leads": ["Typhlosion", "Garchomp"],
+        "lines": [
+          "Eruption + Dragon Claw",
+          "Vs. Scyther: Eruption + Incinerate.",
+          "Vs. Ledian: Eruption and switch Garchomp to Blastoise for Water Spout.",
+          "Vs. Beedrill: Eruption + Earthquake. Keep using Earthquake alongside Togekiss’s Flamethrower, then X Attack on Garchomp."
+        ]
+      },
+      {
+        "name": "Blackthorn",
+        "region": "Johto",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Explosion",
+          "Then use Hyper Voice + Blizzard.",
+          "Vs. Blastoise: Open with Fake Out on Blastoise instead of Water Spout.",
+          "[Heal after this fight.]"
+        ]
+      },
+      {
+        "name": "Mahogany",
+        "region": "Johto",
+        "leads": ["Weezing", "Garchomp"],
+        "lines": [
+          "Explosion + see matchup",
+          "Vs. Articuno or Walrein: Target it with Dragon Claw, then use Eruption + Hyper Voice.",
+          "Vs. Froslass: Use Sunny Day, then Eruption + Water Spout.",
+          "Vs. Glalie: Switch Garchomp to Blastoise. Follow with Eruption + Earthquake, then Hyper Voice + Earthquake.",
+          "Vs. Mamoswine: Target it with Dragon Claw, then Water Spout + Eruption.",
+          "[Heal before Unova.]"
+        ]
+      },
+      {
+        "name": "Striaton Fire",
+        "region": "Unova",
+        "leads": ["Togekiss", "Blastoise"],
+        "lines": ["Hyper Voice + Water Spout"]
+      },
+      {
+        "name": "Striaton Grass",
+        "region": "Unova",
+        "leads": ["Typhlosion", "Togekiss"],
+        "lines": ["Eruption + Hyper Voice"]
+      },
+      {
+        "name": "Striaton Water",
+        "region": "Unova",
+        "leads": ["Typhlosion", "Togekiss"],
+        "lines": [
+          "Eruption + Hyper Voice",
+          "Vs. Floatzel: Keep using Hyper Voice and switch Typhlosion to Vanilluxe. Both use Hyper Voice next."
+        ]
+      },
+      {
+        "name": "Nimbasa",
+        "region": "Unova",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Explosion",
+          "Then use Eruption + Hyper Voice.",
+          "Vs. Galvantula or Emolga: Fake Out on that target + Explosion, then Swift + Hyper Voice.",
+          "[Heal after this fight.]"
+        ]
+      },
+      {
+        "name": "Mistralton",
+        "region": "Unova",
+        "leads": ["Blastoise", "Vanilluxe"],
+        "lines": [
+          "Water Spout + Blizzard",
+          "Vs. Unfezant: On turn 2, use Water Spout + X Special on Blastoise."
+        ]
+      },
+      {
+        "name": "Opelucid",
+        "region": "Unova",
+        "leads": ["Typhlosion", "Vanilluxe"],
+        "lines": [
+          "Eruption + Blizzard",
+          "If Emboar KOs Vanilluxe: Send Blastoise for Blizzard.",
+          "If Lapras KOs Typhlosion: Send Garchomp for Earthquake.",
+          "If Samurott KOs Typhlosion: Send Togekiss for Hyper Voice.",
+          "[Heal if needed.]"
+        ]
+      },
+      {
+        "name": "Driftveil",
+        "region": "Unova",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Rain Dance",
+          "Vs. Sableye: Use Explosion, then pair Hyper Voice with Eruption, Blizzard or Earthquake.",
+          "Vs. Torterra: Weezing uses Assurance.",
+          "[Heal if needed.]"
+        ]
+      },
+      {
+        "name": "Nacrene",
+        "region": "Unova",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Explosion",
+          "Then use Eruption + Hyper Voice.",
+          "Vs. Stantler: Follow with Hyper Voice + Earthquake instead."
+        ]
+      }
+    ]
+  },
+  "7 Hells Standard": {
+    "guide": "https://docs.google.com/document/d/14vrMW-L8blZOxYpGTrRUswsCsuwybWR00Kr1dPmxpz0/edit",
+    "team": "https://pokepast.es/08b181627204bba0",
+    "items": {
+      "Aerodactyl": "Wide Lens",
+      "Blastoise": "Choice Scarf",
+      "Typhlosion": "Choice Specs",
+      "Excadrill": "Choice Band",
+      "Togekiss": "Choice Scarf",
+      "Vanilluxe": "Choice Scarf"
+    },
+    "stops": [
+      {
+        "name": "Lavaridge",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl", "Blastoise"],
+        "lines": ["Rock Slide + Water Spout"]
+      },
+      {
+        "name": "Mauville",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": ["Rock Slide + Eruption"]
+      },
+      {
+        "name": "Rustboro",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": ["Rock Slide + Earthquake"]
+      },
+      {
+        "name": "Dewford",
+        "region": "Hoenn",
+        "leads": ["Togekiss", "Blastoise"],
+        "lines": ["Hyper Voice + Water Spout"]
+      },
+      {
+        "name": "Fortree",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl", "Vanilluxe"],
+        "lines": [
+          "Rock Slide + Blizzard",
+          "Vs. Pelipper or Altaria lead: Use Icy Wind instead of Blizzard.",
+          "[Heal before Kanto.]"
+        ]
+      },
+      {
+        "name": "Vermilion",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": ["Rock Slide + Earthquake"]
+      },
+      {
+        "name": "Cinnabar",
+        "region": "Kanto",
+        "leads": ["Any teammate", "Blastoise"],
+        "lines": [
+          "Switch to Vanilluxe + Water Spout",
+          "Replace the first lead with Vanilluxe to clear sun.",
+          "Vs. Blissey: Switch both slots to Aerodactyl + Excadrill."
+        ]
+      },
+      {
+        "name": "Pewter",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": ["Rock Slide + Earthquake"]
+      },
+      {
+        "name": "Saffron",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": ["Rock Slide + Earthquake"]
+      },
+      {
+        "name": "Fuchsia",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Rock Slide + Eruption",
+          "If Red Card brings in Excadrill: Use Rock Slide to spare Typhlosion.",
+          "[Heal before Sinnoh.]"
+        ]
+      },
+      {
+        "name": "Veilstone",
+        "region": "Sinnoh",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Sunny Day + Eruption",
+          "After setting sun, Aerodactyl uses Rock Slide."
+        ]
+      },
+      {
+        "name": "Eterna",
+        "region": "Sinnoh",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": ["Rock Slide + Eruption"]
+      },
+      {
+        "name": "Oreburgh",
+        "region": "Sinnoh",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": [
+          "Rock Slide + Earthquake",
+          "Vs. Excadrill: Replace your Excadrill with Vanilluxe. Bring in Blastoise if Aerodactyl faints."
+        ]
+      },
+      {
+        "name": "Sunyshore",
+        "region": "Sinnoh",
+        "leads": ["Togekiss", "Blastoise"],
+        "lines": [
+          "Hyper Voice + Water Spout",
+          "Vs. Lanturn lead: Replace Blastoise with Vanilluxe. Let it faint, then send Excadrill.",
+          "[Heal before Unova.]"
+        ]
+      },
+      {
+        "name": "Castelia",
+        "region": "Unova",
+        "leads": ["Vanilluxe", "Blastoise"],
+        "lines": ["Blizzard + Water Spout"]
+      },
+      {
+        "name": "Striaton Fire",
+        "region": "Unova",
+        "leads": ["Aerodactyl", "Blastoise"],
+        "lines": [
+          "Rock Slide + Water Spout",
+          "Vs. double Intimidate: Replace Aerodactyl with Excadrill, then switch back.",
+          "Vs. Typhlosion: Aerodactyl uses Rain Dance, then Rock Slide."
+        ]
+      },
+      {
+        "name": "Striaton Grass",
+        "region": "Unova",
+        "leads": ["Togekiss", "Typhlosion"],
+        "lines": ["Hyper Voice + Eruption"]
+      },
+      {
+        "name": "Striaton Water",
+        "region": "Unova",
+        "leads": ["Togekiss", "Excadrill"],
+        "lines": [
+          "Hyper Voice + Earthquake",
+          "If double Intimidate or rain: Switch Excadrill to Vanilluxe, then back to Excadrill."
+        ]
+      },
+      {
+        "name": "Opelucid",
+        "region": "Unova",
+        "leads": ["Vanilluxe", "Typhlosion"],
+        "lines": [
+          "Blizzard + Eruption",
+          "[Use secondary moves for the rest of Unova.]"
+        ]
+      },
+      {
+        "name": "Icirrus",
+        "region": "Unova",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Sunny Day + Incinerate",
+          "Switch to Rock Slide after setting sun."
+        ]
+      },
+      {
+        "name": "Mistralton",
+        "region": "Unova",
+        "leads": ["Aerodactyl", "Vanilluxe"],
+        "lines": ["Rock Slide + Icy Wind"]
+      },
+      {
+        "name": "Nimbasa",
+        "region": "Unova",
+        "leads": ["Togekiss", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Incinerate",
+          "[Heal before Johto.]"
+        ]
+      },
+      {
+        "name": "Goldenrod",
+        "region": "Johto",
+        "leads": ["Togekiss", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Eruption",
+          "Vs. Blissey: Replace both leads with Aerodactyl + Excadrill."
+        ]
+      },
+      {
+        "name": "Azalea",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Rock Slide + Eruption",
+          "If sand is active: Switch Aerodactyl to Vanilluxe."
+        ]
+      },
+      {
+        "name": "Violet",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Vanilluxe"],
+        "lines": [
+          "Rock Slide + Blizzard",
+          "If rain is active: Use Icy Wind instead of Blizzard.",
+          "[Use secondary moves for the rest of Johto.]"
+        ]
+      },
+      {
+        "name": "Mahogany",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Sunny Day + Incinerate",
+          "Switch to Rock Slide after setting sun."
+        ]
+      },
+      {
+        "name": "Cianwood",
+        "region": "Johto",
+        "leads": ["Togekiss", "Excadrill"],
+        "lines": [
+          "Air Cutter + Earthquake",
+          "Vs. Granbull with double Intimidate: Switch Excadrill to Vanilluxe, then back to Excadrill."
+        ]
+      },
+      {
+        "name": "Olivine",
+        "region": "Johto",
+        "leads": ["Togekiss", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Incinerate",
+          "If Typhlosion faints: Bring in Excadrill."
+        ]
+      }
+    ]
+  },
+  "7 Hells Meloetta": {
+    "guide": "https://docs.google.com/document/d/1PINJU34XcRW0hsQ5U9TPkbihCMZFkclspFo4HFHu9XE/edit?tab=t.0",
+    "team": "https://pokepast.es/1c5d9427775213d5",
+    "items": {
+      "Meloetta": "Choice Scarf",
+      "Blastoise": "Choice Scarf",
+      "Typhlosion": "Choice Specs",
+      "Aerodactyl": "Wide Lens",
+      "Excadrill": "Choice Band",
+      "Vanilluxe": "Choice Scarf"
+    },
+    "stops": [
+      {
+        "name": "Mossdeep",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": [
+          "Rock Slide + Earthquake",
+          "If Excadrill faints: Bring in Blastoise.",
+          "If Aerodactyl faints: Bring in Typhlosion."
+        ],
+        "optional": true
+      },
+      {
+        "name": "Lavaridge",
+        "region": "Hoenn",
+        "leads": ["Meloetta", "Blastoise"],
+        "lines": [
+          "Helping Hand + Water Spout",
+          "Vs. Torkoal + Houndoom: Hyper Voice + Water Spout.",
+          "Vs. Lv. 85 Arcanine: Boost Blastoise with X Special first, then Hyper Voice + Water Spout."
+        ],
+        "before": ["Meloetta starts with Choice Scarf."]
+      },
+      {
+        "name": "Dewford",
+        "region": "Hoenn",
+        "leads": ["Meloetta", "Blastoise"],
+        "lines": ["Hyper Voice + Water Spout"]
+      },
+      {
+        "name": "Mauville",
+        "region": "Hoenn",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Eruption",
+          "Vs. Electrode: X Speed on Typhlosion + Eruption."
+        ]
+      },
+      {
+        "name": "Rustboro",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": [
+          "Rock Slide + Earthquake",
+          "Vs. Tyranitar with Probopass or Relicanth: X Speed on Excadrill + Earthquake."
+        ]
+      },
+      {
+        "name": "Fortree",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl", "Vanilluxe"],
+        "lines": [
+          "Rock Slide + Blizzard",
+          "Vs. Altaria: X Accuracy + Blizzard.",
+          "Vs. Pelipper: Keep using Rock Slide. Pair it with Icy Wind, then X Attack and X Accuracy on Aerodactyl.",
+          "Vs. Masquerain + Gyarados: X Special + Blizzard, then X Accuracy + Blizzard.",
+          "[Heal before Kanto if skipping Sootopolis.]"
+        ]
+      },
+      {
+        "name": "Sootopolis",
+        "region": "Hoenn",
+        "leads": ["Aerodactyl or Typhlosion", "Meloetta"],
+        "lines": [
+          "X Special + Hyper Voice",
+          "Vs. Lapras or Vaporeon: Use Foresight + Hyper Voice on turn 2.",
+          "If rain is active: Send Vanilluxe when the first lead faints.",
+          "Vs. Corsola on turn 2: Boost Meloetta again or use Typhlosion’s Helping Hand.",
+          "[Restore Meloetta’s Choice Scarf and heal before Kanto.]"
+        ],
+        "before": ["Meloetta needs Choice Specs. The other lead needs Foresight."],
+        "optional": true
+      },
+      {
+        "name": "Vermilion",
+        "region": "Kanto",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Incinerate",
+          "If rain or Electrode: Hyper Voice + X Special."
+        ],
+        "before": ["Keep Choice Scarf on Meloetta throughout Kanto."]
+      },
+      {
+        "name": "Cinnabar",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Blastoise"],
+        "lines": [
+          "Switch to Vanilluxe + Water Spout",
+          "Vs. Torkoal + Moltres: Keep Aerodactyl. Use X Special + Water Spout, then Rock Slide + X Attack."
+        ]
+      },
+      {
+        "name": "Pewter",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": ["Rock Slide + Earthquake"]
+      },
+      {
+        "name": "Saffron",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": ["Rock Slide + Earthquake"],
+        "before": ["Aerodactyl needs full HP."]
+      },
+      {
+        "name": "Celadon",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "X Special + Eruption",
+          "Vs. Dragonite + Whimsicott: Let Aerodactyl faint, then send Vanilluxe."
+        ]
+      },
+      {
+        "name": "Fuchsia",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Rock Slide + Eruption",
+          "If Red Card brings in Meloetta against Gengar: Shadow Ball or Psychic on Gengar + Eruption.",
+          "If Red Card brings in Excadrill: Use Rock Slide.",
+          "[Heal and give Meloetta Choice Specs for the rest of the run.]"
+        ]
+      },
+      {
+        "name": "Pastoria",
+        "region": "Sinnoh",
+        "leads": ["Aerodactyl", "Meloetta"],
+        "lines": [
+          "X Special on Meloetta + Hyper Voice",
+          "Vs. Sharpedo: Start with Rock Slide + Hyper Voice. Use X Special on Meloetta on turn 2.",
+          "If rain is active: Replace a fainted Aerodactyl with Vanilluxe."
+        ],
+        "before": ["Meloetta holds Choice Specs from here on."]
+      },
+      {
+        "name": "Veilstone",
+        "region": "Sinnoh",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Sunny Day + Eruption",
+          "After setting sun, Aerodactyl uses Rock Slide."
+        ]
+      },
+      {
+        "name": "Eterna",
+        "region": "Sinnoh",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": ["Hyper Voice + Eruption"]
+      },
+      {
+        "name": "Oreburgh",
+        "region": "Sinnoh",
+        "leads": ["Aerodactyl", "Excadrill"],
+        "lines": [
+          "Rock Slide + Earthquake",
+          "Vs. Tyranitar + Excadrill: Protect + Earthquake. Your Excadrill needs high defenses to avoid drawing Earthquake.",
+          "Vs. Tyranitar + Probopass: Expect four turns against the Salamence team."
+        ]
+      },
+      {
+        "name": "Sunyshore",
+        "region": "Sinnoh",
+        "leads": ["Meloetta", "Blastoise"],
+        "lines": [
+          "Hyper Voice + Water Spout",
+          "Vs. Lanturn: Hyper Voice + X Special.",
+          "[Heal before Unova.]"
+        ]
+      },
+      {
+        "name": "Castelia",
+        "region": "Unova",
+        "leads": ["Vanilluxe", "Blastoise"],
+        "lines": ["Blizzard + Water Spout"]
+      },
+      {
+        "name": "Driftveil",
+        "region": "Unova",
+        "leads": ["Vanilluxe", "Blastoise"],
+        "lines": [
+          "Blizzard + Water Spout",
+          "If sand is active: X Speed on Blastoise + Water Spout. Follow with Icy Wind.",
+          "Vs. Sableye or turn 2 Seismitoad: Boost Vanilluxe with X Special while it uses Blizzard.",
+          "[Use Leppa Berries to refill Water Spout and Blizzard.]"
+        ],
+        "optional": true
+      },
+      {
+        "name": "Striaton Fire",
+        "region": "Unova",
+        "leads": ["Meloetta", "Blastoise"],
+        "lines": [
+          "Helping Hand + Water Spout",
+          "Vs. Ninetales + Typhlosion: X Special on Blastoise + Water Spout."
+        ]
+      },
+      {
+        "name": "Striaton Grass",
+        "region": "Unova",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": ["Hyper Voice + Incinerate"]
+      },
+      {
+        "name": "Striaton Water",
+        "region": "Unova",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": ["Hyper Voice + Eruption"]
+      },
+      {
+        "name": "Opelucid",
+        "region": "Unova",
+        "leads": ["Vanilluxe", "Typhlosion"],
+        "lines": ["Blizzard + Eruption"]
+      },
+      {
+        "name": "Icirrus",
+        "region": "Unova",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Sunny Day + Eruption",
+          "Switch to Rock Slide after setting sun."
+        ]
+      },
+      {
+        "name": "Mistralton",
+        "region": "Unova",
+        "leads": ["Blastoise", "Vanilluxe"],
+        "lines": [
+          "Blizzard + Icy Wind",
+          "If neither Whimsicott nor Skarmory leads: Blizzard + X Special.",
+          "Use two Blizzards if PP permits. After Driftveil and a PP refill, Water Spout + Blizzard also works."
+        ]
+      },
+      {
+        "name": "Nimbasa",
+        "region": "Unova",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Incinerate",
+          "Use Eruption instead when available.",
+          "Vs. Ampharos + Milotic: Hyper Voice + X Special.",
+          "[Heal before Johto.]"
+        ]
+      },
+      {
+        "name": "Goldenrod",
+        "region": "Johto",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Eruption",
+          "Vs. Minccino + Miltank: Switch both leads to Aerodactyl + Excadrill."
+        ]
+      },
+      {
+        "name": "Azalea",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Rock Slide + Incinerate",
+          "Vs. Yanmega + Butterfree: Rock Slide + Eruption.",
+          "Vs. Beedrill + Forretress: Switch to Aerodactyl + Excadrill."
+        ]
+      },
+      {
+        "name": "Violet",
+        "region": "Johto",
+        "leads": ["Blastoise", "Vanilluxe"],
+        "lines": [
+          "Water Spout + Blizzard",
+          "Vs. Pelipper + Zapdos: Boost Blastoise with X Special while it uses Water Spout."
+        ]
+      },
+      {
+        "name": "Mahogany",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Sunny Day + Eruption",
+          "Switch to Rock Slide after setting sun."
+        ]
+      },
+      {
+        "name": "Cianwood",
+        "region": "Johto",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + X Special",
+          "Vs. Machamp + Hitmontop with Lv. 71 Donphan: Follow with Hyper Voice + Eruption.",
+          "If neither Donphan nor Rhyperior is out: Helping Hand is an option after the first turn.",
+          "[Heal before the optional final gyms.]"
+        ]
+      },
+      {
+        "name": "Olivine",
+        "region": "Johto",
+        "leads": ["Blastoise", "Typhlosion"],
+        "lines": [
+          "Water Spout + Eruption",
+          "Vs. Rapidash: Use X Special on Blastoise."
+        ],
+        "before": ["Heal before the extra gyms."],
+        "optional": true
+      },
+      {
+        "name": "Blackthorn",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Meloetta"],
+        "lines": [
+          "X Special + Hyper Voice",
+          "Let Aerodactyl faint, then send Vanilluxe."
+        ],
+        "optional": true
+      }
+    ]
+  }
+}

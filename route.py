@@ -2,6 +2,8 @@
 import json
 import re
 import time
+import tempfile
+from urllib.parse import urlsplit
 import unicodedata
 from difflib import SequenceMatcher
 from html.parser import HTMLParser
@@ -10,7 +12,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "1.5.0-alpha.1"
+VERSION = "1.5.0-alpha.2"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"
 URL = "https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub"
@@ -109,26 +111,80 @@ class Doc(HTMLParser):
                 self.lines.append((line, self.leads[:2]))
             self.active = None
 
+def string(value, limit=999, empty=False):
+    if (not isinstance(value, str) or len(value) > limit or "\0" in value
+            or not empty and not value.strip()):
+        raise ValueError("Invalid guide text")
+    return value
+
+
+def strings(value, limit=60):
+    if not isinstance(value, list) or len(value) > limit:
+        raise ValueError("Expected a list of instructions")
+    return [string(t) for t in value]
+
+
+# The known fight identities, independent of order and which gyms a route skips.
+GYM_REGIONS = {name: region for region, names in {
+    "Johto": "Olivine Goldenrod Violet Azalea Blackthorn Cianwood Ecruteak Mahogany",
+    "Kanto": "Saffron Celadon Fuchsia Cinnabar Vermilion Pewter Cerulean Viridian",
+    "Hoenn": "Mauville Lavaridge Dewford Rustboro Fortree Petalburg Mossdeep Sootopolis",
+    "Sinnoh": "Oreburgh Sunyshore Veilstone Eterna Pastoria Hearthome Canalave Snowpoint",
+    "Unova": "Castelia Opelucid Mistralton Driftveil Icirrus Nimbasa Nacrene Striaton",
+}.items() for name in names.split()}
+
+
+def checked_stops(stops, mode, team=()):
+    if not isinstance(stops, list) or not 15 <= len(stops) <= len(LEADERS):
+        raise ValueError("Unexpected route length")
+    seen, result = set(), []
+    for raw in stops:
+        if not isinstance(raw, dict):
+            raise ValueError("Invalid fight")
+        name = string(raw.get("name"), 64).strip()
+        name = FIX.get(name, name)
+        region = string(raw.get("region"), 20)
+        if name in seen or name not in LEADERS or GYM_REGIONS[city(dict(name=name))] != region:
+            raise ValueError("Unknown, misplaced or repeated gym")
+        seen.add(name)
+        note = string(raw.get("note", ""), 160, empty=True)
+        lines = strings(raw.get("lines"))
+        if not lines or any(type(raw.get(k, False)) is not bool for k in ("star", "optional")):
+            raise ValueError("Invalid instructions or flags")
+        leads = strings(raw.get("leads"), 2)
+        if mode == PDF_MODE:
+            if leads:
+                raise ValueError("Unexpected PDF lead format")
+        else:
+            allowed = set(team)
+            if mode == STANDARD and name == "Cinnabar":
+                allowed.add("Any teammate")
+            if mode == LUCKY and name == "Sootopolis":
+                allowed.add("Aerodactyl or Typhlosion")
+            if len(set(leads)) != 2 or not set(leads) <= allowed or " + " not in lines[0]:
+                raise ValueError("Review opening moves and lead colors")
+        stop = dict(name=name, region=region, note=note, star=raw.get("star",False),
+                    before=strings(raw.get("before",[])), leads=leads, lines=lines)
+        if raw.get("optional") or re.match(r"optional\b", note, re.I):
+            stop["optional"] = True
+        result.append(stop)
+    if {s["region"] for s in result} != REGIONS:
+        raise ValueError("Incomplete regions")
+    return result
+
+
 def validate(data):
-    routes = data["routes"]
-    # Older caches also contain an obsolete second table.
-    routes.pop("Speedrun",None)
-    if "Default" not in routes or not isinstance(data["at"],(int,float)):
-        raise ValueError("Missing default route")
-    for mode, stops in routes.items():
-        if mode!="Default" or not 15 <= len(stops) <= 80:
-            raise ValueError("Unexpected route length")
-        if {s["region"] for s in stops} != REGIONS or len(set(s["name"] for s in stops)) != len(stops):
-            raise ValueError("Incomplete regions or repeated gym")
-        for s in stops:
-            if not s["lines"] or not all(isinstance(t,str) and len(t)<1000 for t in s["lines"]):
-                raise ValueError("Missing or malformed moves")
-            if not all(isinstance(s[k],str) for k in ("name","note")) or not isinstance(s["leads"],list):
-                raise ValueError("Malformed heading")
-    return data
+    if not isinstance(data, dict):
+        raise ValueError("Invalid route document")
+    routes, at = data.get("routes"), data.get("at")
+    if (not isinstance(routes, dict) or set(routes)-{"Default","Speedrun"}
+            or type(at) not in (int,float) or not 0 < at < 32503680000):
+        raise ValueError("Invalid route or timestamp")
+    stops = checked_stops(routes.get("Default"), "Default", COLORS.values())
+    return dict(at=at, routes={"Default":stops})
 
 def parse(source):
-    if "</html>" not in source.lower():
+    if not isinstance(source,str) or "</html>" not in source.lower():
         raise ValueError("Incomplete download")
     routes = {}
     mode = region = current = None
@@ -136,6 +192,8 @@ def parse(source):
         if line.lower()=="speedrun route":
             break
         if line.lower() in ("default route","starry dance route"):
+            if mode:
+                raise ValueError("Duplicate route heading")
             mode = "Default"
             routes[mode] = []
             current = region = None
@@ -153,6 +211,8 @@ def parse(source):
                                star=bool(match[3]), lines=[], leads=[], before=before)
                 before = []
                 routes[mode].append(current)
+            elif re.match(r"^\d+[.)]\s", line):
+                raise ValueError("Changed fight layout")
             elif current is None:
                 before.append(line)
             elif not line.startswith("Cadoiz "):
@@ -161,6 +221,12 @@ def parse(source):
                     continue
                 if not current["lines"]:
                     current["leads"] = leads
+                elif leads and " + " in line and not line.lower().startswith(("vs.", "if ", "then ")):
+                    # A second opening after a stray heading may be a lost fight.
+                    # Preserve multi-turn sequences under a matchup or another move.
+                    previous = current["lines"][-1]
+                    if " + " not in previous and not previous.lower().startswith(("vs.", "if ")):
+                        raise ValueError("Changed fight layout")
                 current["lines"].append(line.replace("Rain Danc e","Rain Dance"))
     return validate(dict(routes=routes,at=int(time.time())))
 
@@ -172,17 +238,33 @@ def download():
 
 def save(path, data):
     path.parent.mkdir(parents=True,exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
-    tmp.replace(path)
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name+".",
+                                     suffix=".tmp", delete=False) as stream:
+        tmp = Path(stream.name)
+    try:
+        tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
-def load():
-    for path in (HOME/"route.json", LEGACY_HOME/"route.json", ROOT/"snapshot.json"):
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except RecursionError as exc:
+        raise ValueError("Too deeply nested JSON") from exc
+
+
+def load(notices=None):
+    for path in (HOME/"route.json", HOME/"route.backup.json", LEGACY_HOME/"route.json", ROOT/"snapshot.json"):
         try:
-            return validate(json.loads(path.read_text(encoding="utf-8")))
-        except (OSError,ValueError,TypeError,KeyError,AttributeError):
-            pass
-    raise ValueError("Missing route. Extract the entire ZIP before starting.")
+            return validate(read_json(path))
+        except FileNotFoundError:
+            continue
+        except (OSError,ValueError):
+            if notices is not None:
+                notices.append("Invalid Starry Dance data. Trying the next saved copy.")
+    raise ValueError("Starry Dance unavailable. Restore snapshot.json.")
 
 def upcoming(stops, index, count):
     seen = {city(stops[index])}
@@ -195,6 +277,50 @@ def upcoming(stops, index, count):
     return result[:count]
 
 PDF_MODE = "Prehistoric 5"
+PILLARS = "6 Pillars"
+STANDARD = "7 Hells Standard"
+LUCKY = "7 Hells Meloetta"
+
+TEAMS = {
+    PILLARS: {"Blastoise","Togekiss","Garchomp","Typhlosion","Vanilluxe","Weezing"},
+    STANDARD: {"Aerodactyl","Togekiss","Excadrill","Typhlosion","Blastoise","Vanilluxe"},
+    LUCKY: {"Aerodactyl","Meloetta","Excadrill","Typhlosion","Blastoise","Vanilluxe"},
+}
+
+
+def load_guides(notices=None):
+    try:
+        source = read_json(ROOT/"guides.json")
+    except (OSError, ValueError):
+        source = {}
+    guides = {}
+    for mode, team in TEAMS.items():
+        try:
+            g = source[mode]
+            items = g["items"]
+            if not isinstance(items,dict) or set(items) != team:
+                raise ValueError("Incorrect team")
+            for item in items.values():
+                string(item,40)
+            for key,host in (("guide","docs.google.com"), ("team","pokepast.es")):
+                url = urlsplit(string(g[key]))
+                if url.scheme != "https" or url.netloc != host or not url.path.strip("/"):
+                    raise ValueError("Invalid guide link")
+            stops = checked_stops(g["stops"],mode,team)
+            if mode == LUCKY and [s["name"] for s in stops[:2]] != ["Mossdeep","Lavaridge"]:
+                raise ValueError("Invalid optional opener")
+            guides[mode] = dict(g, items=dict(items), stops=stops)
+        except (ValueError,TypeError,KeyError,IndexError):
+            if notices is not None:
+                notices.append(f"{mode} unavailable. Restore guides.json.")
+    return guides
+
+def meloetta_item(stop):
+    """Resolve the item from the destination, even after a jump or OCR skip."""
+    if stop["region"] == "Kanto" or (stop["region"] == "Hoenn" and stop["name"] != "Sootopolis"):
+        return "Choice Scarf"
+    return "Choice Specs"
+
 PORTS = {"Johto":"Olivine","Kanto":"Vermilion","Unova":"Castelia",
          "Sinnoh":"Canalave","Hoenn":"Slateport"}
 
@@ -232,35 +358,48 @@ def normalize(text):
     return re.sub("[^a-z]","",text)
 
 def identify(text, towns):
-    raw = normalize(text)
-    if len(raw)<4 or len(raw)>65:
+    """Match the entire location field, never an arbitrary substring of a sentence."""
+    if not isinstance(text,str) or not 4<=len(text)<=80:
         return None
-    ranked = {}
-    for town in towns:
-        key = normalize(town)
-        if key in raw or (town in ALIASES and normalize(ALIASES[town]) in raw):
-            return town
-        # Compare with short windows so a HUD prefix, clock or "City Gym" needn't match.
-        if len(key)<6:
-            continue
-        scores = [SequenceMatcher(None,key,raw[j:j+n]).ratio()
-                  for n in range(len(key)-1,len(key)+2) for j in range(len(raw)-n+1)]
-        if scores:
-            ranked[town] = max(scores)
-    best = sorted(ranked,key=ranked.get,reverse=True)
-    if best and ranked[best[0]]>=0.84 and (len(best)==1 or ranked[best[0]]-ranked[best[1]]>0.06):
-        return best[0]
+    text = unicodedata.normalize("NFKD", text).encode("ascii","ignore").decode()
+    text = re.sub(r"\b\d{1,2}:\d\d(?:\s*[ap]m)?\b", " ", text, flags=re.I)
+    text = re.sub(r"^\s*(?:(?:channel|ch\.?)\s*\d+|(?:Kanto|Johto|Hoenn|Sinnoh|Unova)\s*[:|-])", "", text, flags=re.I)
+    text = text.strip(" []()#-|:.,!?")
+    text = re.sub(r"\s+(?:pokemon\s+)?(?:gym|center|centre|arena|pokecenter|zentrum)$","",text,flags=re.I)
+    text = re.sub(r"\s+(?:city|town|island|stadt)$","",text,flags=re.I)
+    if not re.fullmatch(r"[a-zA-Z015|]+(?: [a-zA-Z]+)?",text):
+        return None
+    raw = normalize(text)
+    allowed = set(towns)
+    names = {city({"name":name}) for name in LEADERS} | allowed
+    exact = {name for name in names if raw == normalize(name) or
+             raw == normalize(ALIASES.get(name,"").removesuffix(" City"))}
+    exact.update(target for alias,target in FIX.items() if raw==normalize(alias))
+    if exact:
+        return next(iter(exact)) if len(exact)==1 and exact <= allowed else None
+    if " " in text or len(raw)<6:
+        return None
+    ranked = sorted((SequenceMatcher(None,normalize(t),raw).ratio(),t)
+                    for t in names if len(normalize(t))>=6)
+    if ranked:
+        score,best = ranked[-1]
+        if best in allowed and score>=.86 and (len(ranked)==1 or score-ranked[-2][0]>.08):
+            return best
     return None
 
 class Detector:
-    def __init__(self):
-        self.last = self.candidate = None
+    def __init__(self, last=None, hold_first=False):
+        self.last = last
+        self.hold_first = hold_first
+        self.candidate = None
         self.hits = 0
 
     def observe(self,town):
         if not town or town!=self.candidate:
             self.candidate, self.hits = town, 0
         self.hits += 1
+        if town and self.hits>=2 and self.hold_first:
+            self.last, self.hold_first = town, False
         if town and self.hits>=2 and town!=self.last:
             self.last = town
             return town
