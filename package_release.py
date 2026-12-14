@@ -13,7 +13,7 @@ sys.path.insert(0,str(ROOT))
 from route import APP_NAME, VERSION
 
 PIN = "41fe88d83e2489f7116c6c052fb4fa19aabf964574b36043d287c29f077d7a66"
-COMMON = ["app.py","route.py","state.py","vision.py","README.txt","snapshot.json",
+COMMON = ["app.py","route.py","state.py","vision.py","leadscan.py","README.txt","snapshot.json",
           "prehistoric.json","guides.json","Prehistoric 5.pdf","tessdata/eng.traineddata",
           "requirements.txt","RELEASE.md"]
 

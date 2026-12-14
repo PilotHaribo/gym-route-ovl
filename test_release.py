@@ -111,7 +111,7 @@ def key(widget, code):
 def reading(p, town):
     p.read_epoch = p.epoch
     p.read = Future()
-    p.read.set_result((town,"synthetic"))
+    p.read.set_result(app.ScanResult(city=(town,"synthetic")))
     p.poll()
 
 

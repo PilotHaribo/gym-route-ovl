@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "1.5.0-alpha.2"
+VERSION = "1.5.0-alpha.3-dev"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"
 URL = "https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub"

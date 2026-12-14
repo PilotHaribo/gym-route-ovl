@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.5.0-alpha.2
+gym-route-ovl     /     1.5.0-alpha.3-dev
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -60,6 +60,28 @@ tighter crop can help. The reader is tuned for light English text on a darker
 background. Some German city aliases are also recognized. Short-lived popups,
 busy scenery and unusual fonts can cause missed or incorrect readings.
 Move overlay means the panel is covering the selected box.
+
+OPPONENT LEADS (EXPERIMENTAL)
+
+1   Start or resume the correct fight. When the opposing leads are visible,
+    open the three-dot menu, choose Opponent leads and select opponent 1.
+    Draw around its English name and level on a single line. Avoid health
+    bars and other text. Repeat for opponent 2. Each panel has its own boxes.
+2   Two consistent readings highlight a matching guide instruction. A pair
+    requires both names in either order. Include the level for cases like
+    Lv. 85 Arcanine. Folded mode shows the first instruction. Expand for
+    multi-turn moves, prerequisites and warnings.
+3   A confirmed result stays until the fight changes or you reset tracking.
+    Use Rescan during the opening if you set up late or see the wrong result.
+    No lead rule means this fight has no supported name-based instruction.
+    Conflicting leads or No lead match leave the original guide visible.
+    Weather, abilities, disguises and later-turn conditions require manual
+    judgment. OCR cannot tell whether a switch has already happened.
+4   Pause opponent tracking with the button beside the lead status. Pause
+    city tracking separately. Both read fixed areas, even when other windows
+    cover the game. Use Opponent leads → Clear both selections to forget the
+    boxes. Only selections and preferences persist between runs. Tracking
+    stops during setup and while the panel is hidden.
 
 DURING A RUN
 

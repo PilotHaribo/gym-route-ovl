@@ -2,6 +2,16 @@
 
 gym-route-ovl is an always-on-top gym rerun guide for PokeMMO. It reads a selected city label on your screen and shows the current fight, opening moves, conditional plays, and upcoming cities. You can also navigate the entire route manually.
 
+## Opponent lead OCR (experimental branch)
+
+![Independent matches for Pelipper and Torkoal with Houndoom](docs/opponent-leads.png)
+
+On `experiment/lead-ocr`, open **••• → Opponent leads** during a battle. Select one opponent's English name and level per rectangle. Select both slots for doubles. Each panel saves its own selections. Opponent tracking is off until you select a box and works with manual gym navigation.
+
+Two consistent readings highlight the matching guide instruction with a check mark. The first confirmed result stays in place through switches. **Rescan** retries the current matchup. Folded mode shows the matched instruction below the opening. Use **Show notes** for the full sequence. Only explicit name and level conditions are supported. Verify the opening manually when labels are missing, ambiguous or already replaced.
+
+**Pause city and opponent tracking separately** before switching tasks. Both use fixed screen areas that can include other windows. Use **Clear both selections** in the opponent menu to forget the two battle boxes. Images and recognized text stay in memory. The feature never sends game input.
+
 ## Two columns (experimental)
 
 ![Independent Starry Dance and Prehistoric 5 runs](docs/two-columns.png)
@@ -18,7 +28,7 @@ Arrow keys move through the focused panel. Press **J** to open Jump. Space folds
 
 ## Get started
 
-To try two columns, use the experimental ZIP or [run this branch from source](#run-from-source). The [stable release](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) has a separate download.
+For opponent OCR, [run this branch from source](#run-from-source). The [two-column prerelease](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v1.5.0-alpha.2) predates opponent detection. The [stable release](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) has a separate download.
 
 - **Windows 10 or 11, x64** — Extract the full Windows ZIP and double-click `gym-route-ovl.cmd`. The portable build includes Python and the OCR engine.
 - **Linux, experimental** — Extract the Linux ZIP and run `sh start-linux.sh` from its folder. Use Python 3.12 with venv and an X11 desktop. The first launch downloads dependencies. Wayland may restrict screen capture and overlay placement.

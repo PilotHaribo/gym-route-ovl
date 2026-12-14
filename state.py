@@ -41,7 +41,17 @@ def profile(raw, modes, displays, notices):
     if box is not None and (not signature or not valid_box(box,displays,signature)):
         notices.append("Display or box changed. Select the city label again.")
         box = None
+    boxes = raw.get("opponents", [None, None])
+    if not isinstance(boxes, list) or len(boxes) != 2 or any(
+        entry is not None and not (
+            isinstance(entry, dict) and entry.get("display") and
+            valid_box(entry.get("box"), displays, entry["display"])
+        ) for entry in boxes
+    ):
+        notices.append("Display or box changed. Select opponent names again.")
+        boxes = [None, None]
     return dict(mode=mode,positions=positions,gym=positions.get(mode),
+                opponents=boxes, leads_enabled=bool(any(boxes) and raw.get("leads_enabled") is True),
                 smart=raw.get("smart") is not False, look=int(bounded(raw.get("look"),2,0,5)),
                 box=box,display=signature if box else None,
                 enabled=bool(box and raw.get("enabled") is True))

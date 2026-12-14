@@ -11,6 +11,7 @@ if not root.parent.name.startswith("gym route smoke ") or Path.home()!=root.pare
 import app
 import route
 import vision
+import leadscan
 
 assert Path(app.__file__).parent==root
 assert route.HOME.parent==root.parent and route.LEGACY_HOME.parent==root.parent
@@ -37,6 +38,15 @@ class OfflineOverlay(app.Overlay):
                     self.left.toggle_fold()
                     assert self.left.mini.text()
                     self.left.toggle_fold()
+                self.left.choose_mode("Default")
+                self.left.go(self.left.find("Violet"))
+                self.left.set_opponent(0,[app.QApplication.primaryScreen().name(),0,0,180,28])
+                scan=self.left.lead_scan
+                for _ in range(2):
+                    scan.observe((leadscan.identify("Pelipper Lv. 80",scan.names),))
+                self.left.show_lead()
+                assert scan.line is not None and "✓" in self.left.lead_labels[scan.line].text()
+                self.left.clear_opponents()
                 self.left.choose_mode(route.PILLARS)
                 self.right.choose_mode(route.LUCKY)
                 self.left.go(4)

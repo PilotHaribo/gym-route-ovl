@@ -1,4 +1,8 @@
-# gym-route-ovl 1.5.0-alpha.2
+# gym-route-ovl 1.5.0-alpha.3-dev
+
+Unreleased branch `experiment/lead-ocr` adds optional local opponent-name recognition and highlights matching guide instructions. See README.txt for setup. The build procedure below includes the new leadscan module. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts before promoting this branch.
+
+## Previous build 1.5.0-alpha.2
 
 Private experimental candidate on `experiment/two-columns`. Keep the previous application folder and back up your profile before trying this build. Public stable release remains on hold pending the manual checks below.
 
