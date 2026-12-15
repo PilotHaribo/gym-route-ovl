@@ -91,12 +91,36 @@ class DataTests(unittest.TestCase):
             self.assertIsNone(d.observe(label))
         self.assertEqual(d.observe("Azalea"),"Azalea")
 
-    def test_ports(self):
+    def test_city_hud_suffixes(self):
+        towns=list(dict.fromkeys(map(route.city,snapshot()["routes"]["Default"])))
+        for label in ("Violet City INSIDE · CH 4","Violet City INSIDE -CH4",
+                      "Violet City INSIDE","Violet City !NSIDE - CH4",
+                      "Violet City INS","Violet City INSIDE - CH",
+                      "Violet City · CH 4","Violet City CH4","Violet City INSIDE - Cl",
+                      "Violet CityCH 4","Violet City~ CH 4","Violet CityCH4"):
+            with self.subTest(label=label):
+                self.assertEqual(route.identify(label,towns),"Violet")
+        for town in towns:
+            for suffix in (" INSIDE · CH 4"," · CH 1"):
+                self.assertEqual(route.identify(town+" City"+suffix,towns),town)
+        self.assertEqual(route.identify("Ebenholz City INSIDE - CH2",towns),"Blackthorn")
+        for invalid in ("Violet City INSIDE Olivine City", "Visit Violet City INSIDE - CH 4",
+                        "Violet City inside the gym", "Violet City INSIDE - CH 4 / Olivine",
+                        "Violet City and Castelia City CH4", "INSIDE · CH 4", "Violet City CHALLENGE",
+                        "Mossdeep City INSIDE · CH 4", "The violet flower INSIDE - CH4"):
+            self.assertIsNone(route.identify(invalid,towns),invalid)
+
+    def test_heal_and_skip_window(self):
         stops = snapshot()["routes"]["Default"]
-        for port in ("Olivine","Vermilion"):
-            self.assertEqual(route.destination(stops,5,port),(6,True))
-            self.assertEqual(route.destination(stops,5,port,False),(0 if port=="Olivine" else 10,False))
-        self.assertEqual(route.destination(stops,9,"Vermilion"),(10,False))
+        for town in ("Olivine","Vermilion","Fuchsia","Cianwood",None):
+            self.assertEqual(route.destination(stops,5,town),5)
+        self.assertEqual(route.destination(stops,5,"Saffron"),6)
+        self.assertEqual(route.destination(stops,5,"Celadon"),7)
+        self.assertEqual(route.destination(stops,9,"Vermilion"),10)
+        self.assertEqual(route.destination(stops,21,"Striaton"),22)
+        self.assertEqual(route.destination(stops,21,"Opelucid"),25)
+        self.assertEqual(route.destination(stops,23,"Striaton"),23)
+        self.assertEqual(route.destination(stops,30,"Olivine"),30)
 
 
 def key(widget, code):
@@ -122,7 +146,7 @@ class RegressionTests(WindowCase):
         route.save(self.home/"settings.json", bad)
         w = self.open_window()
         self.assertFalse(w.left.enabled)
-        self.assertFalse(w.left.smart)
+        self.assertFalse(w.left.cfg["smart"])  # Kept for older builds only.
         self.assertEqual([p.look for p in w.panels],[2,4])
         self.assertEqual(w.windowOpacity(),1)
         route.save(self.home/"settings.json",dict(alpha=-2,look=999,pos=[90000,-40]))
@@ -206,6 +230,18 @@ class RegressionTests(WindowCase):
         reading(p,"Blackthorn")
         self.assertEqual(p.i,4)
 
+    def test_back_before_first_capture(self):
+        p=self.left
+        p.go(2)
+        p.enabled=True
+        p.backward()
+        for town in ("Violet","Violet","Goldenrod","Goldenrod"):
+            reading(p,town)
+            self.assertEqual(p.i,1)
+        reading(p,"Violet")
+        reading(p,"Violet")
+        self.assertEqual(p.i,2)
+
     def test_keyboard(self):
         p=self.right
         p.go(2)
@@ -275,7 +311,7 @@ class RegressionTests(WindowCase):
         p=self.left
         p.forward()
         p.enabled=True
-        for action in (lambda:p.go(3),p.toggle_smart,p.show_setup,
+        for action in (lambda:p.go(3),p.show_setup,
                        lambda:p.choose_mode(route.STANDARD),p.clear_box):
             p.read=Future()
             p.read_epoch=p.epoch
@@ -425,9 +461,28 @@ class RegressionTests(WindowCase):
                 button.click()
                 self.assertEqual(p.stops[p.i]["name"],"Striaton "+tab)
 
+    def test_missing_city_feedback_recovers(self):
+        p=self.left
+        p.finish_select([app.QApplication.primaryScreen().name(),0,0,180,25])
+        p.forward()
+        for _ in range(5):
+            reading(p,None)
+        self.assertIn("Scanning",p.tracker.text())
+        reading(p,None)
+        self.assertIn("Check label",p.tracker.text())
+        self.assertIn("Last scan",p.tracker.toolTip())
+        self.assertTrue(p.enabled)
+        self.assertEqual(p.i,0)
+        reading(p,"Violet")
+        self.assertEqual(p.i,0)
+        reading(p,"Violet")
+        self.assertEqual(p.i,2)
+        self.assertIn("Violet",p.tracker.text())
+
     def test_detector_integration(self):
         p=self.right
         p.go(3)
+        p.look=0
         p.enabled=True
         towns=list(map(route.city,p.stops))
         for s in ("The violet flower","Vermilion City / Olivine City"):
@@ -436,14 +491,65 @@ class RegressionTests(WindowCase):
             self.assertEqual(p.i,3)
         for _ in range(2):
             reading(p,"Violet")
-        self.assertEqual(p.i,2)
+        self.assertEqual(p.i,3)
         p.go(5)
         for _ in range(2):
             reading(p,"Violet")
         self.assertEqual(p.i,5)
         for _ in range(2):
             reading(p,"Olivine")
-        self.assertEqual(p.i,6)
+        self.assertEqual(p.i,5)
+        for town in ("Vermilion","Fuchsia","Celadon"):
+            reading(p,town)
+            self.assertEqual(p.i,5)
+            reading(p,town)
+        self.assertEqual(p.i,7)
+        p.look=5
+        for town in ("Vermilion","Vermilion","Olivine","Olivine"):
+            reading(p,town)
+        self.assertEqual(p.i,7)
+        p.go(1)
+        reading(p,"Violet")
+        reading(p,"Violet")
+        self.assertEqual(p.i,2)
+
+    def test_launch_check_never_replaces_running_guide(self):
+        with patch.object(app.Overlay,"register_keys"), patch.object(
+                app.ThreadPoolExecutor,"submit",side_effect=lambda fn:Future()) as submit:
+            w=app.Overlay(online=True)
+            self.addCleanup(w.close)
+            w.timer.stop()
+            w.capture_timer.stop()
+            self.assertFalse(hasattr(w,"sync_timer"))
+            submit.assert_called_once_with(app.download)
+            original=copy.deepcopy(w.data)
+            fresh=copy.deepcopy(original)
+            fresh["routes"]["Default"].reverse()
+            w.left.forward()
+            w.fetch.set_result(fresh)
+            w.poll()
+            self.assertEqual(w.data,original)
+            self.assertFalse((self.home/"route.json").exists())
+            w.set_dual(True)
+            w.right.choose_mode(route.PDF_MODE)
+            w.right.choose_mode("Default")
+            submit.assert_called_once()
+            w.left.syncbtn.click()
+            self.assertEqual(submit.call_count,2)
+            w.fetch.set_result(fresh)
+            w.poll()
+            self.assertEqual(w.data["routes"],fresh["routes"])
+            self.assertEqual(w.left.stops[w.left.i]["name"],"Olivine")
+
+    def test_launch_check_before_start(self):
+        w=self.window
+        with patch.object(w,"online",True),patch.object(w.network,"submit",return_value=Future()):
+            w.refresh(launch=True)
+            fresh=copy.deepcopy(w.data)
+            fresh["routes"]["Default"].reverse()
+            w.fetch.set_result(fresh)
+            w.poll()
+            self.assertEqual(w.data["routes"],fresh["routes"])
 
     def test_large_update_stays_pending(self):
         w=self.window

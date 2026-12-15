@@ -9,7 +9,11 @@ def bounded(value, default, low, high):
     return max(low,min(high,value))
 
 
-def valid_box(box, displays, signature=None):
+CITY_LIMIT = (900,180)
+BATTLE_LIMIT = (1280,420)
+
+
+def valid_box(box, displays, signature=None, limits=CITY_LIMIT):
     if not isinstance(box,list) or len(box)!=5 or not isinstance(box[0],str):
         return False
     name,x,y,w,h = box
@@ -19,7 +23,7 @@ def valid_box(box, displays, signature=None):
     if len(matches)!=1 or (signature is not None and matches[0]!=signature):
         return False
     _,width,height,*_ = matches[0]
-    return (28<=w<=900 and 9<=h<=180 and x>=0 and y>=0
+    return (28<=w<=limits[0] and 9<=h<=limits[1] and x>=0 and y>=0
             and x+w<=width and y+h<=height)
 
 
@@ -41,15 +45,17 @@ def profile(raw, modes, displays, notices):
     if box is not None and (not signature or not valid_box(box,displays,signature)):
         notices.append("Display or box changed. Select the city label again.")
         box = None
-    boxes = raw.get("opponents", [None, None])
-    if not isinstance(boxes, list) or len(boxes) != 2 or any(
+    # Keep old selections separate until redrawn. Never capture the gap between them.
+    boxes = raw.get("opponents", [])
+    if not isinstance(boxes, list) or len(boxes)>2 or any(
         entry is not None and not (
             isinstance(entry, dict) and entry.get("display") and
-            valid_box(entry.get("box"), displays, entry["display"])
+            valid_box(entry.get("box"), displays, entry["display"], BATTLE_LIMIT)
         ) for entry in boxes
     ):
         notices.append("Display or box changed. Select opponent names again.")
-        boxes = [None, None]
+        boxes = []
+    boxes = [entry for entry in boxes if entry]
     return dict(mode=mode,positions=positions,gym=positions.get(mode),
                 opponents=boxes, leads_enabled=bool(any(boxes) and raw.get("leads_enabled") is True),
                 smart=raw.get("smart") is not False, look=int(bounded(raw.get("look"),2,0,5)),
@@ -66,7 +72,7 @@ def settings(raw,modes,displays,default_pos,notices):
                 right=profile(raw.get("second_panel"),modes,displays,notices),
                 dual=raw.get("two_columns") is True, pos=pos,
                 alpha=bounded(raw.get("alpha"),1.0,.6,1.0),
-                animations=raw.get("animations") if type(raw.get("animations")) is bool else None)
+                animations=raw.get("animations") is not False)
 
 
 def reconcile(stops, saved, choices):

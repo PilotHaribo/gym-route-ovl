@@ -25,7 +25,41 @@ def frame(text):
     return bytes(image.constBits()),300,48,image.bytesPerLine()
 
 
+def battle_image(left,right,stacked=False,offset=0):
+    image = app.QImage(300 if stacked else 580,100 if stacked else 48+offset,app.QImage.Format_RGB888)
+    image.fill(app.QColor("#202536"))
+    painter = app.QPainter(image)
+    painter.setFont(app.font(24,600))
+    painter.setPen(app.QColor("#ffffff"))
+    painter.drawText(10,32,left)
+    painter.drawText(10 if stacked else 300,82 if stacked else 32+offset,right)
+    painter.end()
+    return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
+
+
 class LeadRules(unittest.TestCase):
+    def test_outdoor_city_pixels(self):
+        towns=["Violet","Blackthorn","Goldenrod"]
+        for background in ("#101721","#66af72","#99cadd","#bedaca","#f1f1f1"):
+            for town in towns:
+                image=app.QImage(293,35,app.QImage.Format_RGB888)
+                image.fill(app.QColor(background))
+                painter=app.QPainter(image)
+                def draw(x,y,text,size):
+                    painter.setFont(app.font(size,600))
+                    painter.setPen(app.QColor("#15151a"))
+                    for dx,dy in [(1,1),(0,1),(1,0),(-1,0),(0,-1)]:
+                        painter.drawText(x+dx,y+dy,text)
+                    painter.setPen(app.QColor("white"))
+                    painter.drawText(x,y,text)
+                    return painter.fontMetrics().horizontalAdvance(text)
+                draw(6+draw(5,19,town+" City",17),16,"CH 4",13)
+                draw(25,42,"Thu 16:46   Winter   Clear",14)
+                painter.end()
+                pixels=bytes(image.constBits()),293,35,image.bytesPerLine()
+                found,text=vision.recognize(pixels,towns)
+                self.assertEqual(found,town,(background,text))
+
     def test_exact_label_and_level(self):
         names = {"arcanine"}
         for label in ("Arcanine Lv. 85", "ARCANINE♂ Lv85", "Arcanine ♀ Level 85", "Lv.85 Arcanine"):
@@ -33,7 +67,7 @@ class LeadRules(unittest.TestCase):
         for label in ("", "Enemy Arcanine", "Arcanine used Fire Blast", "Arcanine / Houndoom",
                       "Arcanine Lv. 999", "Arcanine Lv. 0", "Arcani", None):
             self.assertIsNone(leadscan.identify(label,names))
-        scan = leadscan.LeadScan(["open","Vs. Lv. 85 Arcanine: move"],1)
+        scan = leadscan.LeadScan(["open","Vs. Lv. 85 Arcanine: move"])
         for label in ("Arcanine", "Arcanine", "Arcanine Lv. 84", "Arcanine Lv. 85"):
             scan.observe(readings(scan,label))
             self.assertIsNone(scan.line)
@@ -58,7 +92,7 @@ class LeadRules(unittest.TestCase):
         ]:
             with self.subTest(city=city,names=names):
                 lines = next(s["lines"] for s in stops if s["name"]==city)
-                scan = leadscan.LeadScan(lines,len(names))
+                scan = leadscan.LeadScan(lines)
                 scan.observe(readings(scan,*names))
                 self.assertIsNone(scan.line)
                 scan.observe(readings(scan,*names))
@@ -71,34 +105,87 @@ class LeadRules(unittest.TestCase):
                         "Vs. Machamp + Hitmontop with Lv. 71 Donphan"):
             self.assertFalse(leadscan.rules_for(["open",heading+": move"]),heading)
         lines = ["open","Vs. Zapdos + Pelipper: move"]
-        self.assertFalse(leadscan.LeadScan(lines,1).rules)
-        scan = leadscan.LeadScan(lines,2)
+        scan = leadscan.LeadScan(lines)
         for _ in range(2):
             scan.observe(readings(scan,"Zapdos",""))
         self.assertIsNone(scan.line)
 
+    def test_only_explicit_turn_two_conditions(self):
+        routes={"Default":route.read_json(route.ROOT/"snapshot.json")["routes"]["Default"],
+                route.PDF_MODE:route.read_json(route.ROOT/"prehistoric.json"),
+                **{name:g["stops"] for name,g in app.GUIDES.items()}}
+        matches={}
+        for mode,stops in routes.items():
+            for stop in stops:
+                second=tuple(leadscan.followup_rules(stop["lines"]))
+                if second:
+                    matches[mode,stop["name"]]={rule.first.name for rule in second}
+        self.assertEqual(matches,{(route.PDF_MODE,"Pewter"):{"toxicroak"},
+                                  (route.LUCKY,"Sootopolis"):{"corsola"},
+                                  (route.LUCKY,"Driftveil"):{"seismitoad"}})
+
     def test_conflicts_and_replacements(self):
         lines = ["open","Vs. Pelipper: move","Vs. Pidgeot: other"]
         for pair in [("Pidgeot","Pelipper"),("Farfetchd Lv.80","Swellow Lv.81")]:
-            scan=leadscan.LeadScan(lines,2)
+            scan=leadscan.LeadScan(lines)
             for _ in range(2):
                 scan.observe(readings(scan,*pair))
             self.assertTrue(scan.locked)
             for _ in range(2):
                 scan.observe(readings(scan,"Pelipper",""))
             self.assertIsNone(scan.line)
-        scan=leadscan.LeadScan(lines,1)
+        scan=leadscan.LeadScan(lines)
         for text in ("Pelipper","","Pelipper","Pidgeot","Pidgeot","Pelipper","Pelipper"):
             scan.observe(readings(scan,text))
         self.assertEqual(scan.line,2)
 
+    def test_partial_openings_cannot_become_late_starry_matches(self):
+        lines=route.read_json(route.ROOT/"snapshot.json")["routes"]["Default"][2]["lines"]
+        for label in ("Farfetch'd Lv. 80\nArticuno Lv. 82","Articuno Lv. 82"):
+            scan=leadscan.LeadScan(lines)
+            rivals=leadscan.extract(label,scan.names)
+            self.assertEqual(len(rivals),len(label.splitlines()))
+            for _ in range(2):
+                scan.observe(rivals)
+            self.assertTrue(scan.locked)
+            for _ in range(2):
+                scan.observe(readings(scan,"Pelipper Lv. 80"))
+            self.assertIsNone(scan.line)
+        scan=leadscan.LeadScan(lines)
+        with patch.object(leadscan,"monotonic",side_effect=[0,60,61,67]):
+            scan.observe(())
+            scan.observe(readings(scan,"Articuno Lv. 82"))
+            scan.observe(())
+            scan.observe(readings(scan,"Pelipper"))
+            self.assertTrue(scan.locked)
+            self.assertIsNone(scan.line)
+
+    def test_combined_area_and_city_ocr_mode(self):
+        names={"arcanine","houndoom"}
+        for stacked,offset in [(False,0),(True,0),(False,40)]:
+            image=battle_image("Arcanine Lv. 85","Houndoom Lv. 80",stacked,offset)
+            self.assertCountEqual(vision.read_opponents(image,names),[
+                leadscan.Opponent("arcanine",85),leadscan.Opponent("houndoom",80)])
+            self.assertEqual(vision.recognize(frame("Violet City"),["Violet"])[0],"Violet")
+
+    def test_only_one_name_matters(self):
+        scan=leadscan.LeadScan(["open","Vs. Pelipper: move","Vs. Pidgeot: other"])
+        scan.observe(vision.read_opponents(battle_image("Pelipper","Venusaur Lv. 80"),scan.names))
+        self.assertIsNone(scan.line)
+        scan.observe(vision.read_opponents(battle_image("","Pelipper"),scan.names))
+        self.assertEqual(scan.line,1)
+        self.assertFalse(leadscan.extract("Pelipper used Rain Dance",scan.names))
+        self.assertFalse(leadscan.extract("PelipperXYZ",scan.names))
+
     def test_isolated_ocr_failures(self):
-        with patch.object(vision,"recognize",side_effect=[RuntimeError(),(leadscan.Opponent("x"),"private")]):
+        with patch.object(vision,"recognize",side_effect=RuntimeError()), patch.object(
+                vision,"read_opponents",return_value=(leadscan.Opponent("x"),)):
             result=vision.scan_panel(1,[],[2],{"x"})
         self.assertTrue(result.city_error)
         self.assertEqual(result.opponents,(leadscan.Opponent("x"),))
         self.assertNotIn("private",repr(result))
-        with patch.object(vision,"recognize",side_effect=[("Violet","Violet"),RuntimeError()]):
+        with patch.object(vision,"recognize",return_value=("Violet","Violet")), patch.object(
+                vision,"read_opponents",side_effect=RuntimeError()):
             result=vision.scan_panel(1,[],[2],{})
         self.assertTrue(result.lead_error)
         self.assertEqual(result.city[0],"Violet")
@@ -118,14 +205,41 @@ class LeadPanels(WindowCase):
         p.read.set_result(vision.ScanResult(city,readings(p.lead_scan,*names)))
         p.poll()
 
+    def test_indoor_city_during_lead_scans(self):
+        p=self.left
+        p.go(p.find("Goldenrod"))
+        p.finish_select([self.one[0],0,0,293,35])
+        p.set_opponent_area(self.two)
+        city=app.QImage(293,35,app.QImage.Format_RGB888)
+        city.fill(app.QColor("#141921"))
+        painter=app.QPainter(city)
+        painter.setPen(app.QColor("#ffffff"))
+        painter.setFont(app.font(17,600))
+        painter.drawText(5,18,"Violet City")
+        painter.setFont(app.font(13,600))
+        painter.drawText(105,16,"INSIDE · CH 4")
+        painter.drawText(25,41,"Thu 16:46 · Winter · Clear")
+        painter.end()
+        frames={0:(bytes(city.constBits()),293,35,city.bytesPerLine()),
+                30:battle_image("Pelipper","Venusaur",stacked=True)}
+        with patch.object(self.window,"covers",return_value=False), patch.object(
+                app,"capture_frame",side_effect=lambda screen,x,y,w,h:frames[y]):
+            for index in ("Goldenrod","Violet","Violet","Violet"):
+                p.capture()
+                p.read.result(timeout=12)
+                p.poll()
+                self.assertEqual(p.stops[p.i]["name"],index,p.scan_note)
+        self.assertIn("Violet",p.tracker.text())
+        self.assertEqual(p.lead_scan.line,1)
+        self.assertEqual(self.right.i,0)
+
     def test_synthetic_double_battle_and_city(self):
         p=self.right
         p.choose_mode(route.LUCKY)
         p.forward()
-        p.finish_select(self.one,0)
-        p.finish_select(self.two,1)
+        p.finish_select(self.one,battle=True)
         p.finish_select([self.one[0],0,60,150,24])
-        frames={0:frame("Torkoal"),30:frame("Houndoom"),60:frame("Lavaridge City")}
+        frames={0:battle_image("Torkoal","Houndoom"),60:frame("Lavaridge City")}
         with patch.object(self.window,"covers",return_value=False), patch.object(
                 app,"capture_frame",side_effect=lambda screen,x,y,w,h:frames[y]) as grab:
             for _ in range(2):
@@ -133,13 +247,13 @@ class LeadPanels(WindowCase):
                 p.capture()
                 p.read.result(timeout=12)
                 p.poll()
-            self.assertEqual(grab.call_count,6)
+            self.assertEqual(grab.call_count,4)
             self.assertEqual(p.detector.last,"Lavaridge")
             self.assertEqual(p.lead_scan.line,1)
             self.assertIn("✓",p.lead_labels[1].text())
             self.assertEqual(self.left.i,0)
             p.capture()
-            self.assertEqual(grab.call_count,7)  # Only the city after confirmation.
+            self.assertEqual(grab.call_count,5)  # Only the city after confirmation.
             p.read.result(timeout=12)
             p.poll()
         p.toggle_fold()
@@ -151,16 +265,80 @@ class LeadPanels(WindowCase):
     def test_independent_locks_and_navigation(self):
         for p in (self.left,self.right):
             p.go(2)
-            p.set_opponent(0,self.one)
+            p.set_opponent_area(self.one)
         for _ in range(2):
             self.submit(self.left,"Pelipper")
             self.submit(self.right,"Pidgeot")
         self.assertEqual((self.left.lead_scan.line,self.right.lead_scan.line),(1,2))
+        self.left.toggle_leads()
+        self.left.toggle_leads()
+        for _ in range(2):
+            self.submit(self.left,"Pidgeot")
+        self.assertEqual(self.left.lead_scan.line,1)
         self.left.forward()
         self.assertIsNone(self.left.lead_scan.line)
         self.assertEqual(self.right.lead_scan.line,2)
         self.right.choose_mode(route.PILLARS)
         self.assertIsNone(self.right.lead_scan.line)
+
+    def test_second_turn_is_scoped_to_the_current_fight(self):
+        p=self.left
+        p.set_opponent_area(self.one)
+        for mode,town,target,opener in [(route.PDF_MODE,"Pewter","Toxicroak",None),
+                                        (route.LUCKY,"Sootopolis","Corsola","Lapras"),
+                                        (route.LUCKY,"Driftveil","Seismitoad","Sableye")]:
+            p.choose_mode(mode)
+            p.go(p.find(town))
+            for _ in range(2):
+                self.submit(p,"Articuno Lv. 82")
+            self.assertTrue(p.lead_scan.watching)
+            self.assertEqual(p.lead_scan.names,{target.lower()})
+            self.assertIn("Watching "+target,p.lead_status.text())
+            for name in (target,"",opener or "Articuno",opener or "Articuno",target):
+                self.submit(p,name)
+                self.assertIsNone(p.lead_scan.line)
+            self.submit(p,target)
+            line=p.lead_scan.line
+            self.assertIsNotNone(line)
+            self.assertTrue(p.lead_scan.locked)
+            self.assertEqual(p.lead_labels[line].textFormat(),app.Qt.RichText)
+            self.assertIn("✓",p.lead_labels[line].text())
+            p.toggle_fold()
+            self.assertIn(target,p.mini.text())
+            if town=="Pewter":
+                self.assertIn("Heatran (Plume) + Typh (Plume)",p.mini.text())
+                self.assertNotIn("swap Blast",p.mini.text())
+            p.toggle_fold()
+            p.forward()
+            self.assertFalse(p.lead_scan.watching)
+            self.assertIsNone(p.lead_scan.line)
+
+    def test_followup_replaces_only_the_opening_highlight(self):
+        p=self.left
+        p.set_opponent_area(self.one)
+        p.choose_mode(route.LUCKY)
+        p.go(p.find("Sootopolis"))
+        for _ in range(2):
+            self.submit(p,"Lapras")
+        self.assertTrue(p.lead_scan.watching)
+        p.toggle_fold()
+        with patch.object(leadscan,"monotonic",return_value=10**9):
+            for _ in range(6):
+                self.submit(p,"Vaporeon Lv. 80")
+            self.assertEqual(p.mini.text().count("✓"),1)
+            for _ in range(2):
+                self.submit(p,"Corsola")
+        self.assertIn("Corsola",p.mini.text())
+        self.assertNotIn("Lapras",p.mini.text())
+        p.toggle_fold()
+        self.assertEqual(sum("✓" in r.text() for r in p.lead_labels.values()),1)
+        p.choose_mode(route.PDF_MODE)
+        p.go(p.find("Pewter"))
+        for _ in range(2):
+            self.submit(p,"Toxicroak")
+        self.assertTrue(p.lead_scan.locked)
+        self.assertIn("swap Blast",p.lead_labels[p.lead_scan.line].text())
+        self.assertIn("#183c3e",p.lead_labels[p.lead_scan.line+1].styleSheet())
 
     def test_setup_menu_cancel_and_clear(self):
         p=self.right
@@ -172,19 +350,34 @@ class LeadPanels(WindowCase):
             p.menu()
             disclosure.assert_called_once()
             self.assertFalse(any(p.opponents))
-        p.set_opponent(0,self.one)
-        p.set_opponent(1,self.two)
-        p.finish_select(None,0)
+        p.set_opponent_area(self.one)
+        p.finish_select(None,battle=True)
         self.assertEqual(p.opponents[0]["box"],self.one)
-        p.set_opponent(0,None)
-        self.assertTrue(p.leads_enabled)
-        p.set_opponent(1,None)
+        p.clear_opponents()
         self.assertFalse(p.leads_enabled)
         self.assertTrue(p.leadbar.isHidden())
 
+    def test_capture_warning_shared_until_restart(self):
+        with patch.object(app,"Picker"),patch.object(app.QMessageBox,"question",
+                side_effect=[app.QMessageBox.Cancel,app.QMessageBox.Yes,app.QMessageBox.Yes]) as question:
+            self.left.select()
+            self.assertFalse(self.window.selecting)
+            self.right.select(battle=True)
+            self.right.finish_select(self.one,battle=True)
+            self.right.clear_opponents()
+            self.left.select()
+            self.left.finish_select(self.two)
+            self.right.select(battle=True)
+            self.right.finish_select(None,battle=True)
+            self.assertEqual(question.call_count,2)
+            other=self.open_window()
+            other.left.select()
+            other.left.finish_select(None)
+            self.assertEqual(question.call_count,3)
+
     def test_stale_read_and_capture_gates(self):
         p=self.right
-        p.set_opponent(0,self.one)
+        p.set_opponent_area(self.one)
         with patch.object(app,"capture_frame") as grab:
             p.capture()
             p.go(2)
@@ -214,7 +407,7 @@ class LeadPanels(WindowCase):
 
     def test_city_change_discards_old_fight(self):
         p=self.left
-        p.set_opponent(0,self.one)
+        p.set_opponent_area(self.one)
         p.finish_select(self.two)
         p.forward()
         for _ in range(2):
@@ -225,8 +418,8 @@ class LeadPanels(WindowCase):
 
     def test_only_boxes_and_preferences_persist(self):
         p=self.right
-        p.finish_select(self.one,0)
-        p.finish_select(self.two,1)
+        p.finish_select(self.one,battle=True)
+        p.finish_select(self.two,battle=True)
         p.go(2)
         for _ in range(2):
             self.submit(p,"Pelipper","")
@@ -234,14 +427,27 @@ class LeadPanels(WindowCase):
         self.assertNotIn("pelipper",(self.home/"settings.json").read_text().lower())
         w=self.open_window()
         self.assertFalse(w.right.leads_enabled)
-        self.assertEqual(w.right.opponents[1]["box"],self.two)
+        self.assertEqual(len(w.right.opponents),1)
+        self.assertEqual(w.right.opponents[0]["box"],self.two)
         self.assertFalse(any(w.left.opponents))
         w.right.clear_opponents()
         self.assertFalse(any(self.open_window().right.opponents))
 
+    def test_legacy_boxes_stay_separate_until_redrawn(self):
+        display=next(d for d in app.display_list() if d[0]==self.one[0])
+        entries=[dict(box=b,display=display) for b in (self.one,self.two)]
+        route.save(self.home/"settings.json",dict(opponents=entries,leads_enabled=True))
+        p=self.open_window().left
+        self.assertEqual(p.opponents,entries)
+        self.assertTrue(p.leads_enabled)
+        area=[self.one[0],0,0,320,205]
+        p.set_opponent_area(area)
+        self.assertEqual(self.open_window().left.opponents,[dict(box=area,display=display)])
+        self.assertFalse(app.state.valid_box(area,[display]))
+
     def test_multi_turn_and_folded(self):
         p=self.left
-        p.set_opponent(0,self.one)
+        p.set_opponent_area(self.one)
         # A published update can put the turn sequence below a heading.
         p.stops[p.find("Opelucid")]["lines"]=[
             "Eruption + Blizzard","Vs. Hydreigon:","Fake Out Hydreigon + Explosion",

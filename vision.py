@@ -7,17 +7,45 @@ from route import ROOT, identify
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 _worker = local()
 
-def recognize(frame, towns, matcher=identify):
+def _engine():
     import tesserocr
-    from PIL import Image, ImageOps
     if not hasattr(_worker, "api"):
         _worker.api = tesserocr.PyTessBaseAPI(path=str(ROOT/"tessdata")+os.sep,lang="eng",
                                              psm=tesserocr.PSM.SINGLE_LINE)
         _worker.api.SetVariable("user_defined_dpi","150")
-    api = _worker.api
+    return _worker.api
+
+
+def _city_row(img):
+    """Discard a clipped weather row below a clear gap in a city-label box."""
+    from PIL import Image
+    # On a bright outdoor background isolate the white lettering before
+    # resampling, or the scenery fills the gap between the HUD rows.
+    brightness = img.resize((1,1)).getpixel((0,0))
+    if brightness > 135:
+        floor = max(205,min(244,brightness+12))
+        img = img.point(lambda v: max(0,(v-floor)*255/(255-floor)))
+    if img.height < 18:
+        return img
+    # Project bright HUD pixels onto the vertical axis at the original resolution.
+    ink = img.point(lambda v: 255 if v >= 175 else 0)
+    density = ink.resize((1,img.height),Image.Resampling.BOX).tobytes()
+    rows = [y for y,value in enumerate(density) if value >= 3]
+    for upper,lower in zip(rows,rows[1:]):
+        if (lower >= img.height*.70 and lower-upper >= max(5,img.height*.16)
+                and upper-rows[0] >= 6):
+            return img.crop((0,0,img.width,(upper+lower)//2))
+    return img
+
+
+def _samples(frame, battle=False):
+    from PIL import Image, ImageOps
     raw, width, height, stride = frame
     img = Image.frombytes("RGB",(width,height),raw,"raw","RGB",stride).convert("L")
-    factor = min(5, max(1, 84/height), 1800/width)
+    if not battle:
+        img = _city_row(img)
+        height = img.height
+    factor = min(3 if battle else 5, max(1, (160 if battle else 84)/height), 1800/width)
     img = img.resize((round(width*factor),round(height*factor)),Image.Resampling.LANCZOS)
     # Isolate white text over the game. A contrast pass also supports shaded UI themes.
     threshold = 222 if img.resize((1,1)).getpixel((0,0)) > 135 else 175
@@ -25,18 +53,44 @@ def recognize(frame, towns, matcher=identify):
     gray = ImageOps.autocontrast(img,cutoff=1)
     if gray.resize((1,1)).getpixel((0,0)) < 128:
         gray = ImageOps.invert(gray)
-    readings = []
-    unknown = None
     for sample in (bw,gray):
-        api.SetImage(ImageOps.expand(sample,12,255))
+        yield ImageOps.expand(sample,12,255)
+
+
+def recognize(frame, towns):
+    api = _engine()
+    readings = []
+    for sample in _samples(frame):
+        api.SetImage(sample)
         line = " ".join(api.GetUTF8Text().split())[:100]
         readings.append(line)
-        match = matcher(line,towns)
-        if isinstance(match,leadscan.Opponent) and not match.name:
-            unknown = match
-        elif match:
+        match = identify(line,towns)
+        if match:
             return match, line
-    return unknown, max(readings,key=len)
+    return None, max(readings,key=len)
+
+
+def read_opponents(frame, names):
+    """Look across the whole box, including uneven and stacked nameplates."""
+    from tesserocr import PSM
+    api = _engine()
+    best = ()
+    best_score = (0,0,0)
+    try:
+        for sample,mode in zip(_samples(frame, True),(PSM.SPARSE_TEXT, PSM.SINGLE_BLOCK)):
+            api.SetPageSegMode(mode)
+            api.SetImage(sample)
+            found = leadscan.extract(api.GetUTF8Text(), names)
+            # Never combine species from different passes into a made-up pair.
+            score = (len({mon.name for mon in found if mon.name}),
+                     sum(bool(mon.name and mon.level) for mon in found),len(found))
+            if score > best_score:
+                best, best_score = found, score
+            if score[:2] == (2,2):
+                break
+    finally:
+        api.SetPageSegMode(PSM.SINGLE_LINE)
+    return best
 
 
 @dataclass
@@ -57,8 +111,7 @@ def scan_panel(city_frame, towns, lead_frames, names):
             result.city_error = True
     if lead_frames:
         try:
-            result.opponents = tuple(recognize(frame, names, leadscan.identify)[0]
-                                     for frame in lead_frames)
+            result.opponents = tuple(mon for frame in lead_frames for mon in read_opponents(frame, names))
         except Exception:
             result.lead_error = True
     return result

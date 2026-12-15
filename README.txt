@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.5.0-alpha.3-dev
+gym-route-ovl     /     1.5.0-beta.1
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -18,17 +18,16 @@ On Debian or Ubuntu, Qt may need libxcb-cursor0 and the usual X11 libraries.
 Wayland may block screen reading, positioning, or always-on-top behavior.
 Use the manual controls if capture is unavailable.
 
-TWO COLUMNS (EXPERIMENTAL)
+TWO COLUMNS
 
-Open the three-dot menu and enable Two columns (experimental). Choose a route
+Open the three-dot menu and enable Two columns. Choose a route
 in each header, then Start or Resume each side independently. Each side
 remembers its own gyms and screen region. Select each game's label separately.
 Both labels must stay visible. Drag either header to move the shared frame.
 Folding one run leaves the game visible beneath it.
 
-The three-dot menu's Animations setting controls menu fades and the transition
-between one and two columns. System default follows Windows animation effects
-or the Qt style on Linux. Choose On or Off to override it for this app only.
+Choose Animations → On or Off in the three-dot menu. On is the default.
+Menus fade in and the second panel opens from the center divider.
 
 Click a panel to focus it for Left, Right and Space. On Windows, Ctrl+Alt
 shortcuts act on the left. Add Shift for the right. Check each panel's
@@ -41,18 +40,23 @@ SET UP AUTOMATIC TRACKING
     visible, ideally a name as long as Blackthorn City. Move the overlay
     away from the location label by dragging its title bar.
 2   Choose Start or Resume on the starting items page. Press Select city
-    label. Draw a rectangle around just the city text on
-    your game screen. Leave enough horizontal space for longer names. Avoid
-    other text, clocks and icons. Esc or right-click cancels.
-3   Two matching readings advance to that city. A blank label or a location
-   outside the route keeps your last fight on screen. The tracking button
-   shows the detected city or Scanning while it waits for confirmation.
+    label. Draw around the first line of your game screen. Leave room for
+    longer names. INSIDE and the channel number can stay in the box. End
+    the box above the clock and weather. Esc or right-click cancels.
+3   Two matching readings advance to either of the next two distinct cities.
+    This works outdoors as well as inside a gym. Other locations and blank
+    labels keep your last fight on screen. The tracking button
+    shows Scanning while waiting for confirmation. After six missed reads,
+    Check label appears. Scanning continues and recovers automatically.
 4   Press the tracking button to pause, or use the three-dot menu to select
     the label again. Repeat setup after moving the game window or changing
     HUD size, display scaling or monitor layout. The selected rectangle
     stays fixed on screen and tracking resumes on next startup if enabled.
     Clear city selection forgets the box. A box from an earlier version
     without matching display details must be selected again.
+
+The first box selection each session shows a privacy reminder. After you
+accept, it covers both kinds of box and both panels until you close the app.
 
 If a city is missed, use Jump or click the city banner. Check Last scan in the
 menu for what the reader saw. Wider text, a larger game UI, more contrast or a
@@ -64,23 +68,35 @@ Move overlay means the panel is covering the selected box.
 OPPONENT LEADS (EXPERIMENTAL)
 
 1   Start or resume the correct fight. When the opposing leads are visible,
-    open the three-dot menu, choose Opponent leads and select opponent 1.
-    Draw around its English name and level on a single line. Avoid health
-    bars and other text. Repeat for opponent 2. Each panel has its own boxes.
-2   Two consistent readings highlight a matching guide instruction. A pair
+    open the three-dot menu → Opponent leads → Select name area. Draw one
+    box around both English names, side by side or stacked. Include levels
+    when visible. Keep other text out. The city box stays separate.
+    If you saved two opponent boxes, choose Reselect name area to replace
+    them with a single box. Until then the old areas stay separate.
+2   Two consistent readings highlight a matching guide instruction. A single
+    opponent can match on either side even if its partner is unreadable. A pair
     requires both names in either order. Include the level for cases like
     Lv. 85 Arcanine. Folded mode shows the first instruction. Expand for
     multi-turn moves, prerequisites and warnings.
-3   A confirmed result stays until the fight changes or you reset tracking.
-    Use Rescan during the opening if you set up late or see the wrong result.
+3   The first decision locks the opening, even when no condition matches.
+    Include the levels so an unrelated opponent can close the opening check.
+    After four seconds of unclear readings from the first detected battle
+    label, the reader stops trying to decide the opening. Use Rescan only
+    while the original opponents are visible. Pause preserves the decision.
     No lead rule means this fight has no supported name-based instruction.
     Conflicting leads or No lead match leave the original guide visible.
-    Weather, abilities, disguises and later-turn conditions require manual
-    judgment. OCR cannot tell whether a switch has already happened.
+    Weather, abilities and disguises require manual judgment.
+    Watching means the guide has a specific follow-up. At Pewter in
+    Prehistoric 5, a Toxicroak opener highlights both turns. A later sighting
+    highlights only the second instruction. In 7 Hells Meloetta, watch for
+    Corsola at Sootopolis and Seismitoad at Driftveil. Two matching reads
+    confirm the follow-up. Tracking that name stops when the play is shown
+    or you change fights. Confirm the turn yourself. The box cannot tell
+    turn two from turn three or recover an opening it never saw.
 4   Pause opponent tracking with the button beside the lead status. Pause
     city tracking separately. Both read fixed areas, even when other windows
-    cover the game. Use Opponent leads → Clear both selections to forget the
-    boxes. Only selections and preferences persist between runs. Tracking
+    cover the game. Opponent leads → Clear opponent selection forgets the
+    battle area. Only selections and preferences persist between runs. Tracking
     stops during setup and while the panel is hidden.
 
 DURING A RUN
@@ -95,15 +111,17 @@ DURING A RUN
   The included item lists come from the guides' linked teams.
   Starry Dance   https://pokepast.es/982e0a5290d40564
   Prehistoric 5  https://pokepast.es/61837e2f18d99656
-• Smart port transfers is on by default. After Cianwood, seeing Olivine
-  or Vermilion brings up Saffron. After Cinnabar, Vermilion is a real stop.
-  The rule follows the region order of your selected route. Use Jump to
-  choose any fight directly or switch off Smart port transfers in the menu.
+• Teleporting to heal at a harbour outside the next two cities leaves
+  progress alone. For example, after Cianwood on Starry Dance, Olivine
+  and Vermilion are ignored. Saffron or Celadon advances the route.
+  A harbour within the next two counts as a normal gym. Pause tracking
+  for that detour. Use Jump to go back or skip more than one city.
 • Navigation stays at the top. Drag the title near the top of the screen
   for more room to expand. Only overflow below the available space scrolls.
 • Next fight and Back advance by one gym. The numbered previews jump to
-  the next distinct cities. Change the preview count from zero to five
-  in the three-dot menu. Hover a preview for its full instructions.
+  the next distinct cities and show your opening Pokémon in team colors.
+  Set zero to five previews in the menu without changing detection.
+  Hover a preview for its full instructions.
 • Striaton uses separate Fire, Grass and Water tabs. Choose a tab or press
   Next fight between leaders. A city label alone cannot tell them apart.
 • The colored names indicate the opening pair, inferred from the guide’s
@@ -120,10 +138,8 @@ DURING A RUN
   game. The menu shows which shortcuts were available to register. Avoid
   conflicting display or game bindings. Restart returns to Starting items.
 • Starry Dance starts at Olivine in the bundled snapshot. The route and last
-  selected gym are remembered. If you skip ahead manually, tracking waits
-  for a different detected city. If the previous label was unknown, the
-  first confirmed label after a jump becomes the baseline. A different
-  confirmed city re-arms tracking. Pause and resume to rescan in place.
+  selected gym are remembered. Manual navigation suppresses the previously
+  seen city until another is confirmed. Pause and resume to rescan in place.
 
 PREHISTORIC 5
 
@@ -166,8 +182,11 @@ https://pokepast.es/1c5d9427775213d5
 
 DATA AND PRIVACY
 
-On Starry Dance, the app requests the document at startup, every five minutes and
-whenever you click the sync status. Updates depend on Google publishing
+With Starry Dance selected at startup the app checks the document once.
+Starting a run before the check finishes keeps the saved guide. To check
+again, click the sync status or Refresh now. This updates both panels.
+Switching routes and opening a second panel use the current copy.
+Updates depend on Google publishing
 and caching. The menu shows the time of the last successful fetch. A network
 error or unsupported document format keeps the last usable route. A parsed
 snapshot is bundled for offline use. The original guide is available from the

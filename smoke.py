@@ -2,6 +2,7 @@
 from pathlib import Path
 import runpy
 import sys
+from time import perf_counter
 from unittest.mock import patch
 
 root=Path.cwd()
@@ -10,14 +11,73 @@ if not root.parent.name.startswith("gym route smoke ") or Path.home()!=root.pare
 
 import app
 import route
-import vision
-import leadscan
+from statistics import median
 
 assert Path(app.__file__).parent==root
 assert route.HOME.parent==root.parent and route.LEGACY_HOME.parent==root.parent
 phase=sys.argv[1]
 errors=[]
 completed=[]
+
+
+def label_frame(text):
+    image=app.QImage(390,40,app.QImage.Format_RGB888)
+    image.fill(app.QColor("#141921"))
+    painter=app.QPainter(image)
+    painter.setPen(app.QColor("white"))
+    painter.setFont(app.font(20,600))
+    painter.drawText(5,28,text)
+    painter.end()
+    return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
+
+
+def check_tracking(panel):
+    # Drive the packaged capture-to-UI path using only in-memory test frames.
+    screen=app.QApplication.primaryScreen().name()
+    panel.finish_select([screen,0,0,390,40])
+    panel.set_opponent_area([screen,0,50,390,40])
+    frames={0:label_frame("Violet City INSIDE · CH 4"),
+            50:label_frame("Pelipper Lv. 80     Venusaur Lv. 78")}
+    timings=[]
+    with patch.object(panel,"frame",side_effect=lambda box:frames[box[2]]) as capture:
+        for expected in ("Goldenrod","Violet","Violet","Violet"):
+            started=perf_counter()
+            panel.capture()
+            panel.read.result(timeout=12)
+            panel.poll()
+            timings.append((perf_counter()-started)*1000)
+            assert panel.stops[panel.i]["name"]==expected, "City tracking failed"
+        assert capture.call_count==8
+    line=panel.lead_scan.line
+    assert line is not None and "✓" in panel.lead_labels[line].text(), "Lead tracking failed"
+    print(f"City + lead OCR passed, first {timings[0]:.1f} ms, warm median {median(timings[1:]):.1f} ms")
+    with patch.object(panel,"frame",side_effect=lambda box:frames[box[2]]):
+        def replay():
+            for _ in range(2):
+                panel.capture()
+                panel.read.result(timeout=12)
+                panel.poll()
+
+        frames[0]=label_frame("Olivine City CH 4")
+        replay()
+        assert panel.detector.last=="Olivine" and panel.stops[panel.i]["name"]=="Violet"
+        frames[0]=label_frame("Blackthorn CityCH 4")
+        replay()
+        assert panel.stops[panel.i]["name"]=="Blackthorn"
+        panel.choose_mode(route.PDF_MODE)
+        panel.go(panel.find("Pewter"))
+        frames[0]=label_frame("Pewter City CH 4")
+        frames[50]=label_frame("Onix Lv. 80     Golem Lv. 78")
+        replay()
+        assert panel.lead_scan.watching and panel.lead_scan.line is None
+        frames[50]=label_frame("Toxicroak Lv. 80     Golem Lv. 78")
+        replay()
+        line=panel.lead_scan.line
+        assert line is not None and "Turn 2 vs. Toxicroak" in panel.lead_labels[line].text()
+        assert panel.lead_scan.locked
+        print("Harbour heal, outdoor skip and automatic Pewter follow-up passed")
+    panel.clear_opponents()
+    panel.clear_box()
 
 
 class OfflineOverlay(app.Overlay):
@@ -30,6 +90,14 @@ class OfflineOverlay(app.Overlay):
         try:
             self.set_animations(False)
             if phase=="save":
+                # Measure before any widget snapshots can warm Qt's font cache.
+                for action,index in (("Start",0),("Next fight",1)):
+                    started=perf_counter()
+                    self.left.next.click()
+                    print(f"Cold launch {action} handler {(perf_counter()-started)*1000:.1f} ms")
+                    assert not self.left.setup and self.left.i==index
+                check_tracking(self.left)
+                self.left.show_setup()
                 self.set_dual(True)
                 assert len(self.available)==5
                 for mode in self.available:
@@ -38,21 +106,11 @@ class OfflineOverlay(app.Overlay):
                     self.left.toggle_fold()
                     assert self.left.mini.text()
                     self.left.toggle_fold()
-                self.left.choose_mode("Default")
-                self.left.go(self.left.find("Violet"))
-                self.left.set_opponent(0,[app.QApplication.primaryScreen().name(),0,0,180,28])
-                scan=self.left.lead_scan
-                for _ in range(2):
-                    scan.observe((leadscan.identify("Pelipper Lv. 80",scan.names),))
-                self.left.show_lead()
-                assert scan.line is not None and "✓" in self.left.lead_labels[scan.line].text()
-                self.left.clear_opponents()
                 self.left.choose_mode(route.PILLARS)
                 self.right.choose_mode(route.LUCKY)
                 self.left.go(4)
                 self.right.go(22)
                 assert self.grab().width()>0
-                vision.recognize((bytes(120*30*3),120,30,360),["Castelia"])
             else:
                 assert self.dual
                 assert [(p.mode,p.i) for p in self.panels]==[(route.PILLARS,4),(route.LUCKY,22)]

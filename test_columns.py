@@ -43,6 +43,21 @@ class WindowCase(unittest.TestCase):
 
 
 class ColumnTests(WindowCase):
+    @unittest.skipUnless(app.WIN, "Windows symbol font fallback")
+    def test_fight_controls_avoid_implicit_symbol_fallback(self):
+        # A previous grab or another test can warm Qt's font cache, so check
+        # the configured fallback instead of asserting a machine-specific time.
+        self.left.next.click()
+        self.assertFalse(self.left.syncbtn.icon().isNull())
+        self.assertEqual(self.left.syncbtn.text(),self.window.status)
+        self.left.next.click()
+        self.assertEqual(self.left.i,1)
+        self.left.choose_mode(route.PILLARS)
+        self.left.next.click()
+        self.assertFalse(self.left.syncbtn.icon().isNull())
+        self.assertEqual(self.left.syncbtn.text(),"Open guide")
+        self.assertIn("Segoe UI Symbol",app.symbol("★"))
+
     def test_same_route_different_progress(self):
         self.left.go(3)
         self.right.go(8)
@@ -124,27 +139,71 @@ class ColumnTests(WindowCase):
         self.assertIsNone(w.right.graphicsEffect())
         self.assertEqual(w.right.pos(), QPoint(app.PANEL_WIDTH+app.PANEL_GAP, 0))
         self.assertAlmostEqual(w.windowOpacity(), .8, places=2)
-        self.assertFalse(self.open_window().animations_enabled())
+        self.assertFalse(self.open_window().animations)
 
-    def test_system_motion_and_menu_override(self):
-        w = self.window
-        with patch.object(app, "motion_enabled", return_value=False):
-            w.toggle_columns()
-            self.assertFalse(w.dual)
-            self.assertIsNone(w.moving_panel)
-            menu = app.Menu(w.left).submenu("Route")
-            menu.setAttribute(Qt.WA_DontShowOnScreen, True)
-            menu.addAction("Starry Dance")
-            menu.show()
-            self.assertEqual(menu.windowOpacity(), 1)
-            menu.hide()
-            w.set_animations(True)
-            menu.show()
-            menu.fade.setCurrentTime(30)
-            self.assertTrue(0 < menu.windowOpacity() < 1)
-            menu.hide()
-            w.set_animations(None)
-            self.assertFalse(self.open_window().animations_enabled())
+    def test_visible_column_reveal(self):
+        w=self.window
+        self.assertTrue(w.animations)
+        w.set_dual(False)
+        w.toggle_columns()
+        w.transition.pause()
+        w.transition.setCurrentTime(w.transition.duration()//2)
+        image=w.grab().toImage()
+        scale=image.devicePixelRatio()
+        mid=w.width()//2
+        for x,visible in [(50,True),(mid+50,True),(w.width()-25,False)]:
+            self.assertEqual(image.pixelColor(round(x*scale),round(28*scale)).alpha()>0,visible)
+        w.finish_transition()
+        self.assertTrue(w.right.mask().isEmpty())
+        w.toggle_columns(keep=w.right)
+        w.transition.pause()
+        w.transition.setCurrentTime(w.transition.duration()//2)
+        self.assertEqual(w.grab().toImage().pixelColor(round(25*scale),round(28*scale)).alpha(),0)
+        w.set_animations(False)
+        self.assertIsNone(w.moving_panel)
+        self.assertTrue(self.left.mask().isEmpty())
+
+    def test_menu_motion_on_off(self):
+        w=self.window
+        menu=app.Menu(w.left).submenu("Route")
+        menu.setAttribute(Qt.WA_DontShowOnScreen,True)
+        menu.addAction("Starry Dance")
+        menu.show()
+        menu.fade.setCurrentTime(15)
+        early=menu.grab().toImage()
+        menu.fade.setCurrentTime(menu.fade.duration())
+        final=menu.grab().toImage()
+        self.assertNotEqual(early,final)
+        menu.hide()
+        w.set_animations(False)
+        menu.show()
+        self.assertEqual(menu.grab().toImage(),final)
+        menu.hide()
+        w.toggle_columns()
+        self.assertFalse(w.dual)
+        self.assertIsNone(w.moving_panel)
+        def inspect_menu(root,*args):
+            self.assertEqual(root.actions()[0].text(),"Two columns")
+            self.assertNotIn("Smart port transfers",[a.text() for a in root.actions()])
+            sub=next(a.menu() for a in root.actions() if a.text()=="Animations")
+            self.assertEqual([a.text() for a in sub.actions()],["On","Off"])
+            sub.actions()[0].trigger()
+        with patch.object(app.Menu,"exec",new=inspect_menu):
+            w.left.menu()
+        self.assertTrue(self.open_window().animations)
+
+    def test_marker_and_optional(self):
+        p=self.left
+        p.go(p.find("Cianwood"))
+        for optional in (False,True):
+            if optional:
+                p.go(p.find("Nacrene"))
+            stop=p.stops[p.i]
+            stop["star"]=True
+            p.render()
+            content=p.scroll.widget()
+            self.assertFalse(any("Guide marker" in label.text() for label in content.findChildren(app.QLabel)))
+            self.assertEqual("Optional" in content.findChild(app.Banner).detail,optional)
 
     def test_guide_button_uses_the_selected_route(self):
         self.right.choose_mode(route.PDF_MODE)
@@ -251,9 +310,39 @@ class ColumnTests(WindowCase):
             fire = names.index("Striaton Fire")
             self.assertEqual(route.upcoming(stops,fire,1), [fire+3])
         stops = app.GUIDES[route.PILLARS]["stops"]
-        self.assertEqual(route.destination(stops,15,"Olivine"), (16,True))
-        self.assertEqual(route.destination(stops,15,"Olivine",False), (18,False))
+        self.assertEqual(route.destination(stops,15,"Olivine"),15)
+        self.assertEqual(route.destination(stops,16,"Olivine"),18)
         for mode in (route.STANDARD,route.LUCKY):
             stops = app.GUIDES[mode]["stops"]
             i = next(i for i,s in enumerate(stops) if s["name"] == "Nimbasa")
-            self.assertEqual(route.destination(stops,i,"Castelia"), (i+1,True))
+            self.assertEqual(route.destination(stops,i,"Castelia"),i)
+
+    def test_preview_teams(self):
+        p=self.left
+        for mode in p.modes():
+            p.choose_mode(mode)
+            for stop in p.stops:
+                plain,rich=app.preview_leads(stop)
+                self.assertEqual(plain.count(" + "),1)
+                self.assertGreaterEqual(rich.count("color:"),2)
+                if mode!=route.PDF_MODE:
+                    self.assertEqual(plain," + ".join(stop["leads"]))
+                else:
+                    for mon in plain.replace(" or "," + ").split(" + "):
+                        self.assertIn(mon,app.PDF_NAMES.values())
+        p.choose_mode("Default")
+        p.go(p.find("Eterna"))
+        row=p.scroll.widget().findChild(app.Preview)
+        self.assertIn("Blastoise + Weezing",row.accessibleName())
+        self.assertIn(app.TINT["Blastoise"],row.sub.text())
+        self.assertIn(app.TINT["Weezing"],row.sub.text())
+        self.assertNotIn("Fake Out",row.sub.text())
+        self.assertIn("Fake Out",row.toolTip())
+        row.click()
+        self.assertEqual(p.stops[p.i]["name"],"Pastoria")
+        self.assertIn("Fake Out",p.mini.text())
+        p.choose_mode(route.PDF_MODE)
+        p.go(p.find("Pewter"))
+        row=p.scroll.widget().findChild(app.Preview)
+        self.assertIn("Torkoal + Archeops or Blastoise",row.accessibleName())
+        self.assertIn(app.PDF_COLORS["Arch"],row.sub.text())

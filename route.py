@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "1.5.0-alpha.3-dev"
+VERSION = "1.5.0-beta.1"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"
 URL = "https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub"
@@ -321,41 +321,27 @@ def meloetta_item(stop):
         return "Choice Scarf"
     return "Choice Specs"
 
-PORTS = {"Johto":"Olivine","Kanto":"Vermilion","Unova":"Castelia",
-         "Sinnoh":"Canalave","Hoenn":"Slateport"}
-
-def destination(stops,index,town,smart=True):
-    """Return (fight index, transit). Do not reinterpret a manual selection."""
-    if not town or town==city(stops[index]):
-        return index,False
-    target=next((i for i,s in enumerate(stops) if city(s)==town),None)
-    if target is None:
-        return index,False
-    if not smart or town not in PORTS.values() or target==index+1:
-        return target,False
-    region=stops[index]["region"]
-    # Leaving a region, possibly skipping a trailing optional fight.
-    end=index+1
-    while end<len(stops) and stops[end]["region"]==region:
-        s=stops[end]
-        if not (s.get("optional") or "optional" in s["note"].lower()):
-            break
-        end+=1
-    if end<len(stops) and stops[end]["region"]!=region:
-        arrival=stops[end]["region"]
-        if town in (PORTS[region],PORTS[arrival]):
-            return end,target!=end
-    # Already showing the destination's first gym (including manual Next).
-    if index and stops[index-1]["region"]!=region:
-        previous=stops[index-1]["region"]
-        if town in (PORTS[previous],PORTS[region]):
-            return index,True
-    return target,False
+def destination(stops,index,town):
+    """Only the next two distinct cities can advance OCR, regardless of preview count."""
+    for i in upcoming(stops,index,2):
+        if city(stops[i])==town:
+            return i
+    return index
 
 def normalize(text):
     text = unicodedata.normalize("NFKD", text).encode("ascii","ignore").decode().lower()
     text = text.translate(str.maketrans("01|5","olls"))
     return re.sub("[^a-z]","",text)
+
+_CHANNEL = re.compile(
+    r"(?:[\s|:.;~-]+|(?<=city)|(?<=town)|(?<=island)|(?<=stadt)|(?<=inside))"
+    r"ch(?:annel)?\.?\s*#?\d{1,2}$",re.I)
+_INDOOR = re.compile(r"\s+[i1!|]ns[i1|]de(?:[\s|:.;-]+c(?:h\s?[a-z]?|[a-z])?)?$",re.I)
+# A crop wide enough for Blackthorn can cut through INSIDE in shorter cities.
+# The final clipped glyph may be misread. Require an explicit location suffix.
+_CLIPPED_INDICATOR = re.compile(
+    r"\b(city|town|island|stadt)\s+(?:[i1!|]n|[!|1][a-z]|[i1!|]ns(?:[i1|]d?[a-z]?)?|ch?)$",re.I)
+
 
 def identify(text, towns):
     """Match the entire location field, never an arbitrary substring of a sentence."""
@@ -364,7 +350,10 @@ def identify(text, towns):
     text = unicodedata.normalize("NFKD", text).encode("ascii","ignore").decode()
     text = re.sub(r"\b\d{1,2}:\d\d(?:\s*[ap]m)?\b", " ", text, flags=re.I)
     text = re.sub(r"^\s*(?:(?:channel|ch\.?)\s*\d+|(?:Kanto|Johto|Hoenn|Sinnoh|Unova)\s*[:|-])", "", text, flags=re.I)
-    text = text.strip(" []()#-|:.,!?")
+    text = text.strip(" []()#-|:.,!?;")
+    text = _CHANNEL.sub("",text)
+    text = _INDOOR.sub("",text)
+    text = _CLIPPED_INDICATOR.sub(r"\1",text)
     text = re.sub(r"\s+(?:pokemon\s+)?(?:gym|center|centre|arena|pokecenter|zentrum)$","",text,flags=re.I)
     text = re.sub(r"\s+(?:city|town|island|stadt)$","",text,flags=re.I)
     if not re.fullmatch(r"[a-zA-Z015|]+(?: [a-zA-Z]+)?",text):
@@ -388,18 +377,17 @@ def identify(text, towns):
     return None
 
 class Detector:
-    def __init__(self, last=None, hold_first=False):
+    def __init__(self, last=None):
         self.last = last
-        self.hold_first = hold_first
         self.candidate = None
         self.hits = 0
+        self.misses = 0
 
     def observe(self,town):
+        self.misses = 0 if town else self.misses+1
         if not town or town!=self.candidate:
             self.candidate, self.hits = town, 0
         self.hits += 1
-        if town and self.hits>=2 and self.hold_first:
-            self.last, self.hold_first = town, False
         if town and self.hits>=2 and town!=self.last:
             self.last = town
             return town

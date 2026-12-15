@@ -17,12 +17,12 @@ if WIN and (ROOT/"Runtime"/"PySide6").exists():
     os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(libs/"plugins"/"platforms")
     dll_path = os.add_dll_directory(str(libs))
 from PySide6.QtCore import (Qt, QEvent, QPoint, QPointF, QRect, QTimer, QSize, QUrl,
-                            QEasingCurve, QVariantAnimation, QPropertyAnimation, QLockFile)
+                            QEasingCurve, QVariantAnimation, QLockFile)
 from PySide6.QtGui import (QColor, QPainter, QPolygon, QLinearGradient, QFont,
-                           QIcon, QPixmap, QImage, QDesktopServices, QCursor, QPainterPath, QPen)
+                           QIcon, QPixmap, QImage, QDesktopServices, QCursor, QPainterPath, QPen, QRegion)
 from PySide6.QtWidgets import (QWidget, QFrame, QVBoxLayout, QHBoxLayout, QApplication,
     QPushButton, QLabel, QScrollArea, QMenu, QSizePolicy, QProgressBar, QAbstractButton,
-    QGraphicsOpacityEffect, QStyle, QInputDialog, QMessageBox)
+    QGraphicsOpacityEffect, QInputDialog, QMessageBox)
 from vision import recognize, scan_panel, ScanResult
 from leadscan import LeadScan
 from route import PDF_MODE, PILLARS, STANDARD, LUCKY, destination, load_guides, meloetta_item
@@ -58,6 +58,7 @@ def reminder(line,before=False):
     return label(prefix+body,13,"#efe5d8",400,True,True)
 
 PDF_COLORS={"Arch":"#86e4ff","Heatran":"#ffc174","Blast":"#91b6ff","Typh":"#ff959d","Tork":"#a1e898"}
+PDF_NAMES={"Arch":"Archeops","Heatran":"Heatran","Blast":"Blastoise","Typh":"Typhlosion","Tork":"Torkoal"}
 
 def pair_html(line):
     return re.sub(r"\b(Arch|Heatran|Blast|Typh|Tork)\b(?: \([^()]+\))?",lambda m:
@@ -106,11 +107,17 @@ def opening(stop, mode):
         right_html=paint(right,second)
     return paint(left,first)+" <span style='color:#a0b0c9'>+</span> "+right_html
 
-def font(px,weight=500):
-    f=QFont("Segoe UI" if WIN else "DejaVu Sans")
+def font(px,weight=500,symbols=False):
+    family="Segoe UI Symbol" if symbols else "Segoe UI"
+    f=QFont(family if WIN else "DejaVu Sans")
     f.setPixelSize(px)
     f.setWeight(QFont.Weight(weight))
     return f
+
+# Explicit symbol runs avoid Qt scanning installed fonts on the first fight.
+# Adding a fallback family to every font would move the scan to startup.
+def symbol(char):
+    return f"<span style='font-family:Segoe UI Symbol'>{char}</span>" if WIN else char
 
 def label(text,size=13,color=TEXT,weight=500,wrap=False,rich=False):
     w=QLabel()
@@ -162,6 +169,12 @@ def glyph(name, color=DIM):
         p.drawLine(3, 8, 13, 8)
         if name == "plus":
             p.drawLine(8, 3, 8, 13)
+    elif name == "external":
+        p.drawLine(4,12,12,4)
+        p.drawPolyline(QPolygon([QPoint(5,4),QPoint(12,4),QPoint(12,11)]))
+    elif name == "refresh":
+        p.drawArc(3,3,10,10,135*16,-290*16)
+        p.drawPolyline(QPolygon([QPoint(4,1),QPoint(4,5),QPoint(8,5)]))
     else:
         points = {"back": [(10, 4), (6, 8), (10, 12)],
                   "next": [(6, 4), (10, 8), (6, 12)],
@@ -177,25 +190,17 @@ def icon_button(name, action, hint):
     b.setAccessibleName(hint)
     return b
 
-def motion_enabled():
-    if WIN:
-        import ctypes
-        enabled = ctypes.c_int()
-        # SPI_GETCLIENTAREAANIMATION follows Windows' Animation effects setting.
-        if ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0):
-            return bool(enabled.value)
-    return QApplication.style().styleHint(QStyle.SH_Widget_Animation_Duration) > 0
-
 class Menu(QMenu):
     def __init__(self, parent):
         super().__init__(parent)
         self.host = parent.host
         self.setFont(font(13))
-        self.fade = QPropertyAnimation(self, b"windowOpacity", self)
-        self.fade.setDuration(110)
-        self.fade.setEasingCurve(QEasingCurve.OutCubic)
-        self.fade.setStartValue(0.35)
+        self.fade = QVariantAnimation(self)
+        self.fade.setDuration(215)
+        self.fade.setEasingCurve(QEasingCurve.OutQuad)
+        self.fade.setStartValue(0.0)
         self.fade.setEndValue(1.0)
+        self.fade.valueChanged.connect(lambda _: self.update())
 
     def submenu(self, title):
         child = Menu(self)
@@ -206,10 +211,23 @@ class Menu(QMenu):
     def showEvent(self, event):
         super().showEvent(event)
         self.fade.stop()
-        if self.host.animations_enabled():
+        if self.host.animations:
             self.fade.start()
-        else:
-            self.setWindowOpacity(1)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not self.host.animations or self.fade.state()!=QVariantAnimation.Running:
+            return
+        # Paint the reveal over the actual popup, independent of OS window fades.
+        t=self.fade.currentValue()
+        wash=QLinearGradient(0,0,0,self.height())
+        for position,opacity in ((0,1-t),(1,1-t*t)):
+            color=QColor(HEADER)
+            color.setAlphaF(.95*opacity)
+            wash.setColorAt(position,color)
+        painter=QPainter(self)
+        painter.fillRect(self.rect().adjusted(1,1,-1,-1),wash)
+        painter.end()
 
     def hideEvent(self, event):
         self.fade.stop()
@@ -255,7 +273,7 @@ class Banner(QWidget):
         box.addLayout(top)
         title=escape(city(stop))
         if stop["star"]:
-            title+=" <span style='font-size:15px;color:#ffcf82'>★</span>"
+            title+=" <span style='font-size:15px;color:#ffcf82'>"+symbol("★")+"</span>"
         heading=layout(horizontal=True, spacing=4)
         heading.addWidget(label(title,24,TEXT,600,rich=True))
         arrow=label("")
@@ -306,15 +324,35 @@ class Banner(QWidget):
             star(p,w-x,y,r,"#fff2bb" if r>=3 else "#adc1ff")
         p.end()
 
+def preview_leads(stop):
+    """Keep guide order and alternatives. The PDF stores its team in the opening line."""
+    if stop["leads"]:
+        pair=stop["leads"]
+        colors=TINT
+    else:
+        pair=re.sub(r" \([^()]+\)","",stop["lines"][0]).split(" + ")
+        colors=PDF_COLORS
+    plain=[]
+    rich=[]
+    for slot in pair:
+        choices=slot.split(" or ")
+        names=[PDF_NAMES.get(mon,mon) for mon in choices]
+        plain.append(" or ".join(names))
+        rich.append(" or ".join(f"<span style='color:{colors.get(mon,DIM)}'>{escape(name)}</span>"
+                                for mon,name in zip(choices,names)))
+    return " + ".join(plain)," + ".join(rich)
+
+
 class Preview(QAbstractButton):
     def __init__(self,stops,i,go):
         super().__init__()
         s=stops[i]
         self.setCursor(Qt.PointingHandCursor)
         self.clicked.connect(lambda:go(i))
-        self.setFixedHeight(52)
+        self.setMinimumHeight(52)
         self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
-        self.setToolTip("\n".join([s["name"]]+s["lines"]))
+        names,rich=preview_leads(s)
+        self.setToolTip("\n".join([s["name"],names]+s["lines"]))
         box=layout(self,True,(8,4,8,4),8)
         num=label(f"{i+1:02}",13,DIM,600)
         num.setAlignment(Qt.AlignCenter)
@@ -327,30 +365,25 @@ class Preview(QAbstractButton):
         if s.get("optional"):
             row.addWidget(label("Optional",12,GOLD,500))
         if s["star"]:
-            row.addWidget(label("★",13,GOLD,700))
+            row.addWidget(label(symbol("★"),13,GOLD,700,rich=True))
         if city(s)=="Striaton":
             row.addWidget(label("·  3 fights",12,DIM,500))
             for fight in stops:
                 if city(fight)=="Striaton" and fight is not s and fight["star"]:
-                    row.addWidget(label(fight["name"].split()[-1]+" ★",11,GOLD,600))
+                    row.addWidget(label(fight["name"].split()[-1]+" "+symbol("★"),11,GOLD,600,rich=True))
         row.addStretch()
         row.addWidget(label(s["region"],12,DIM,500))
         details.addLayout(row)
-        sub=label("",12,DIM)
-        self.line=s["lines"][0]
-        self.sub=sub
-        sub.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
-        details.addWidget(sub)
+        self.sub=label(rich,12,DIM,600,wrap=True,rich=True)
+        details.addWidget(self.sub)
         box.addLayout(details,1)
         arrow=label("")
         arrow.setPixmap(glyph("next"))
         box.addWidget(arrow)
         self.setFocusPolicy(Qt.StrongFocus)
-        self.setAccessibleName(f"Jump to {s['name']}")
+        self.setAccessibleName(f"Jump to {s['name']}, lead with {names}")
         for c in self.findChildren(QLabel):
             c.setAttribute(Qt.WA_TransparentForMouseEvents)
-    def resizeEvent(self,event):
-        self.sub.setText(self.sub.fontMetrics().elidedText(self.line,Qt.ElideRight,self.width()-80))
     def paintEvent(self,event):
         if self.underMouse() or self.hasFocus():
             p=QPainter(self)
@@ -361,13 +394,17 @@ class Preview(QAbstractButton):
             p.end()
 
 class Picker(QWidget):
-    def __init__(self, screen, callback, side="", target="the English city name only"):
+    def __init__(self, screen, callback, side="", battle=False):
         super().__init__(None,Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setCursor(Qt.CrossCursor)
         self.setScreen(screen)
         self.setGeometry(screen.geometry())
         self.callback=callback
+        self.limits=state.BATTLE_LIMIT if battle else state.CITY_LIMIT
+        target="both opponent names in one box" if battle else "the English city name only"
+        self.hint=("Include levels if visible. Avoid HP bars and battle messages." if battle else
+                   "Leave room for longer names. One line only.")
         self.prompt = (side + " panel   ·   " if side else "") + "Drag around " + target
         self.origin=self.rect2=None
     def mousePressEvent(self,e):
@@ -383,7 +420,7 @@ class Picker(QWidget):
         if self.origin is None: return
         self.mouseMoveEvent(e)
         r=self.rect2
-        if 28<=r.width()<=900 and 9<=r.height()<=180:
+        if 28<=r.width()<=self.limits[0] and 9<=r.height()<=self.limits[1]:
             self.callback([self.screen().name(),r.x(),r.y(),r.width(),r.height()])
         else:
             self.origin=self.rect2=None
@@ -411,7 +448,7 @@ class Picker(QWidget):
         p.drawText(rect.adjusted(0,0,0,-29),Qt.AlignCenter,self.prompt)
         p.setFont(font(12))
         p.setPen(QColor(TEXT))
-        p.drawText(rect.adjusted(0,28,0,0),Qt.AlignCenter,"Leave room for longer names. One line, up to 900 × 180.   Esc to cancel.")
+        p.drawText(rect.adjusted(0,28,0,0),Qt.AlignCenter,self.hint+"   Esc to cancel.")
         p.end()
 
 CSS="""
@@ -469,8 +506,6 @@ class RoutePanel(QWidget):
         self.setFocusPolicy(Qt.ClickFocus)
         self.mode=self.cfg["mode"]
         if self.mode not in self.modes(): self.mode="Default"
-        self.smart=self.cfg.get("smart",True)
-        self.transit=False
         self.positions=self.cfg.get("positions",{})
         self.signature = cfg.get("display")
         self.restore_position()
@@ -481,7 +516,7 @@ class RoutePanel(QWidget):
         self.enabled=bool(self.box and self.cfg.get("enabled",True))
         self.opponents=cfg["opponents"]
         self.leads_enabled=cfg["leads_enabled"]
-        self.lead_scan=LeadScan([],0)
+        self.lead_scan=LeadScan([])
         self.lead_key=None
         self.scan_note = ""
         self.detector = Detector()
@@ -501,7 +536,7 @@ class RoutePanel(QWidget):
         self.route_title.setLayoutDirection(Qt.RightToLeft)
         bar.addWidget(self.route_title)
         bar.addStretch()
-        self.mini_city = label("",12,MINT,600)
+        self.mini_city = label("",12,MINT,600,rich=True)
         bar.addWidget(self.mini_city)
         self.compact = icon_button("minus",self.toggle_fold,"Collapse")
         bar.addWidget(self.compact)
@@ -521,6 +556,9 @@ class RoutePanel(QWidget):
         strip.addWidget(self.tracker)
         strip.addStretch()
         self.syncbtn=button("",self.refresh,"Check for route changes now",height=28,size=12)
+        self.syncbtn.setIconSize(QSize(13,13))
+        self.refresh_icon=QIcon(glyph("refresh",TEXT))
+        self.external_icon=QIcon(glyph("external",TEXT))
         strip.addWidget(self.syncbtn)
         self.details=button("Show notes",self.toggle_fold,"Expand for conditions and reminders","soft",height=28,size=12)
         strip.addWidget(self.details)
@@ -530,7 +568,7 @@ class RoutePanel(QWidget):
         outer.addWidget(self.strip)
         self.leadbar=QWidget()
         leadbar=layout(self.leadbar,True,spacing=4)
-        self.lead_status=label("",12,DIM,600)
+        self.lead_status=label("",12,DIM,600,rich=True)
         self.lead_status.setMinimumWidth(0)
         leadbar.addWidget(self.lead_status,1)
         self.lead_toggle=button("",self.toggle_leads,style="soft",height=26,size=12)
@@ -620,7 +658,6 @@ class RoutePanel(QWidget):
         self.mode=k
         self.restore_position()
         self.show_setup()
-        if k=="Default": self.refresh()
 
     def restore_position(self):
         saved=self.positions.get(self.mode)
@@ -629,19 +666,13 @@ class RoutePanel(QWidget):
             self.host.recovery.append(f"{self.side}: {saved} is missing from {TITLES[self.mode]}. "
                                       "Start or Jump to choose a new fight. Previous position kept until then.")
 
-    def toggle_smart(self):
-        self.smart=not self.smart
-        self.reset_scan()
-        self.update_status()
-        self.persist()
-
     def find(self,name):
         return next((i for i,s in enumerate(self.stops) if s["name"]==name),self.start_index)
 
     def persist(self):
         if not self.setup or self.mode not in self.positions:
             self.positions[self.mode]=self.stops[self.i]["name"]
-        self.cfg.update(smart=self.smart, positions=self.positions, mode=self.mode,
+        self.cfg.update(positions=self.positions, mode=self.mode,
                         gym=self.positions[self.mode], look=self.look,
                           box=self.box, display=self.signature, enabled=self.enabled,
                           opponents=self.opponents,leads_enabled=self.leads_enabled)
@@ -714,6 +745,9 @@ class RoutePanel(QWidget):
         title = TITLES[self.mode]
         self.route_title.setText(title.replace("7 Hells · ", "7H · ") if compact else title)
         self.route_title.setToolTip("Choose route · " + HELLS.get(self.mode, title))
+        syncing=self.mode=="Default"
+        self.syncbtn.setIcon(self.refresh_icon if syncing else self.external_icon)
+        self.syncbtn.setLayoutDirection(Qt.LeftToRight if syncing else Qt.RightToLeft)
         self.exit_button.setToolTip("Hide " + self.side.lower() + " panel" if dual else "Exit")
         self.exit_button.setAccessibleName(self.exit_button.toolTip())
         self.compact.setVisible(not self.setup)
@@ -722,11 +756,10 @@ class RoutePanel(QWidget):
         steps=self.stops
         s=steps[self.i]
         self.leadbar.setVisible(not self.setup and any(self.opponents))
-        slots=sum(bool(slot) for slot in self.opponents)
-        key=(self.mode,self.i,self.setup,tuple(s["lines"]),slots)
+        key=(self.mode,self.i,self.setup,tuple(s["lines"]))
         if self.lead_key!=key:
             self.lead_key=key
-            self.lead_scan=LeadScan(s["lines"],slots)
+            self.lead_scan=LeadScan(s["lines"])
         self.lead_labels={}
         self.progress.setRange(0,len(steps))
         self.update_header()
@@ -743,7 +776,7 @@ class RoutePanel(QWidget):
         self.compact.setIcon(QIcon(glyph("plus" if self.fold else "minus",TEXT)))
         self.compact.setToolTip("Expand" if self.fold else "Collapse")
         self.compact.setAccessibleName(self.compact.toolTip())
-        self.mini_city.setText(f'{self.i+1:02}  {marked(s,True)}')
+        self.mini_city.setText(f'{self.i+1:02}  {escape(marked(s,True))}'.replace("★",symbol("★")))
         narrow=self.width()<360
         self.mini_city.setVisible(self.fold and not narrow)
         colored=opening(s,self.mode)
@@ -752,12 +785,12 @@ class RoutePanel(QWidget):
             hints.append(meloetta_item(s).removeprefix("Choice "))
         prefix = f"<span style='color:{GOLD}'>{' · '.join(hints)} · </span>" if hints else ""
         if narrow:
-            prefix=escape(self.mini_city.text())+" · "+prefix
+            prefix=self.mini_city.text()+" · "+prefix
         self.mini.setText(prefix+colored)
         self.mini.setVisible(self.fold)
         self.strip.show()
         self.syncbtn.setVisible(not self.fold)
-        important = s.get("before") or len(s["lines"])>1 or s.get("note") or s.get("star")
+        important = s.get("before") or len(s["lines"])>1 or s.get("note")
         self.details.setVisible(bool(self.fold and important))
         self.scroll.setVisible(not self.fold)
         self.update_status()
@@ -768,11 +801,12 @@ class RoutePanel(QWidget):
             tabs=layout(horizontal=True,spacing=4)
             for i,t in enumerate(steps):
                 if city(t)=="Striaton":
-                    tabs.addWidget(button(t["name"].split()[-1]+(" ★" if t["star"] else ""),lambda n=i:self.go(n),
-                        LEADERS.get(t["name"],""),"live" if i==self.i else "soft",height=28))
+                    tab=button(t["name"].split()[-1]+(" ★" if t["star"] else ""),lambda n=i:self.go(n),
+                               LEADERS.get(t["name"],""),"live" if i==self.i else "soft",height=28)
+                    if t["star"]:
+                        tab.setFont(font(13,600,symbols=True))
+                    tabs.addWidget(tab)
             box.addLayout(tabs)
-        if s["star"]:
-            box.addWidget(label("★  Guide marker",12,GOLD))
         for line in s.get("before",[]):
             box.addWidget(reminder(line,True))
         moves=panel()
@@ -826,13 +860,18 @@ class RoutePanel(QWidget):
         self.fit_content(content,box)
         self.show_lead()
 
-    def show_lead(self):
+    def show_lead_status(self):
         scan=self.lead_scan
         self.lead_toggle.setText("Pause" if self.leads_enabled else "Resume")
         self.lead_toggle.setAccessibleName(self.lead_toggle.text()+" opponent tracking")
-        self.lead_status.setText(scan.status if self.leads_enabled else "Leads paused")
-        self.lead_status.setToolTip(self.lead_status.text())
+        status=scan.status if self.leads_enabled else "Leads paused"
+        self.lead_status.setText(escape(status).replace("✓",symbol("✓")))
+        self.lead_status.setToolTip(status)
         self.rescan.setEnabled(self.leads_enabled and bool(scan.rules))
+
+    def show_lead(self):
+        self.show_lead_status()
+        scan=self.lead_scan
         if scan.line is None or self.setup:
             return
         lines=self.stops[self.i]["lines"]
@@ -845,18 +884,21 @@ class RoutePanel(QWidget):
         elif title_match := re.fullmatch(r"If ([A-Za-z]+):.*",lines[scan.line]):
             if end<len(lines) and lines[end].startswith(f"Turn 2 vs. {title_match[1]} "):
                 end+=1
-        title,_,solve=lines[scan.line].partition(":")
+        title,sep,solve=lines[scan.line].partition(":")
+        if not sep:
+            title,_,solve=title.partition(" —")
         for index in range(scan.line,end):
             row=self.lead_labels.get(index)
             if row:
                 row.setStyleSheet("background:#183c3e;color:#f2fffc;border-radius:6px;padding:5px")
                 if index==scan.line:
-                    row.setText(f"<b style='color:{MINT}'>✓ {escape(title)}:</b>{escape(solve)}")
+                    row.setTextFormat(Qt.RichText)
+                    row.setText(f"<b style='color:{MINT}'>{symbol('✓')} {escape(title)}:</b>{escape(solve)}")
         if self.fold:
             detail=solve.strip() or (lines[scan.line+1] if end>scan.line+1 else "")
             if len(detail)>120:
                 detail=detail[:116].rsplit(" ",1)[0]+"…"
-            self.mini.setText(self.mini.text()+f"<br><span style='color:{MINT}'>✓ {escape(title)}:</span> {escape(detail)}")
+            self.mini.setText(self.mini.text()+f"<br><span style='color:{MINT}'>{symbol('✓')} {escape(title)}:</span> {escape(detail)}")
         self.resize_body()
         if not self.fold and scan.line in self.lead_labels:
             self.scroll.ensureWidgetVisible(self.lead_labels[scan.line],0,14)
@@ -924,13 +966,17 @@ class RoutePanel(QWidget):
     def go(self,index,auto=False,starting=False):
         if not 0<=index<len(self.stops): return
         self.lead_key=None
-        self.setup=False
         if not auto:
             old=self.detector.last or self.detector.candidate
+            # Back can be pressed before the first capture finishes. Suppress
+            # the city just left, without swallowing the next arrival on Next.
+            if not old and not self.setup and index<self.i:
+                old=city(self.stops[self.i])
             manual=self.enabled and not starting
             self.reset_scan()
             if manual:
-                self.detector=Detector(old,hold_first=not old)
+                self.detector=Detector(old)
+        self.setup=False
         self.i=index
         self.render()
         self.persist()
@@ -951,6 +997,8 @@ class RoutePanel(QWidget):
                 sub=menu.submenu(group)
             suffix = " · Optional" if s.get("optional") else ""
             act=sub.addAction(f'{i+1:02}   {marked(s,True)}{suffix}')
+            if s["star"]:
+                act.setFont(font(13,symbols=True))
             act.setCheckable(True)
             act.setChecked(not self.setup and i==self.i)
             act.triggered.connect(lambda checked=False,n=i:self.go(n))
@@ -975,9 +1023,8 @@ class RoutePanel(QWidget):
         def alpha(a):
             self.host.setWindowOpacity(a)
             self.persist()
-        option(m, "Two columns (experimental)", self.host.toggle_columns, self.host.dual)
+        option(m, "Two columns", self.host.toggle_columns, self.host.dual)
         self.add_routes(m.submenu("Route   ·   "+TITLES[self.mode]))
-        option(m,"Smart port transfers",self.toggle_smart,self.smart)
         option(m,"Starting items / restart",self.show_setup)
         sub=m.submenu("Upcoming cities   ·   "+str(self.look))
         for n in range(6):
@@ -986,7 +1033,7 @@ class RoutePanel(QWidget):
         for a in [1,.9,.8,.7,.6]:
             option(sub,f"{int(a*100)}%",lambda a=a:alpha(a),abs(self.host.windowOpacity()-a)<.01)
         sub=m.submenu("Animations")
-        for title, value in (("System default", None), ("On", True), ("Off", False)):
+        for title, value in (("On", True), ("Off", False)):
             option(sub, title, lambda v=value:self.host.set_animations(v),
                    self.host.animations is value)
         m.addSeparator()
@@ -997,14 +1044,11 @@ class RoutePanel(QWidget):
             option(m,"Pause city tracking" if self.enabled else "Resume city tracking",self.track)
             option(m,"Clear city selection",self.clear_box)
         leads=m.submenu("Opponent leads")
-        for i in range(2):
-            verb="Reselect" if self.opponents[i] else "Select"
-            option(leads,f"{verb} opponent {i+1}…",lambda slot=i:self.select(slot))
-            if self.opponents[i]:
-                option(leads,f"Clear opponent {i+1}",lambda slot=i:self.set_opponent(slot,None))
-        if any(self.opponents):
+        verb="Reselect" if self.opponents else "Select"
+        option(leads,f"{verb} name area…",lambda:self.select(battle=True))
+        if self.opponents:
             option(leads,"Pause leads" if self.leads_enabled else "Resume leads",self.toggle_leads)
-            option(leads,"Clear both selections",self.clear_opponents)
+            option(leads,"Clear opponent selection",self.clear_opponents)
         if self.scan_note: info("Last scan   ·   "+self.scan_note[:38])
         if WIN:
             info(self.host.shortcut_hint(self))
@@ -1030,37 +1074,45 @@ class RoutePanel(QWidget):
 
     def update_status(self):
         title="Select city label" if not self.box else "Paused · Resume"
+        check_label=self.enabled and not self.problem and self.detector.misses>=6
         if self.enabled and not self.setup:
             if self.problem:
                 title=self.problem+" · Pause"
+            elif check_label:
+                title="Check label · Pause"
             else:
-                town=self.detector.last if self.detector.candidate else None
-                title=("Transit" if self.transit else town or "Scanning")+" · Pause"
+                town=self.detector.last if self.detector.candidate==self.detector.last else None
+                title=(town or "Scanning")+" · Pause"
         self.tracker.setText(title)
         self.tracker.setAccessibleName(title)
-        self.tracker.setToolTip(("Pause tracking   ·   "+self.scan_note) if self.enabled else
-                               "Select the location text in PokeMMO" if not self.box else "Resume automatic detection")
-        self.tracker.setObjectName("live" if self.enabled and not self.problem else "soft")
-        self.tracker.style().unpolish(self.tracker)
-        self.tracker.style().polish(self.tracker)
+        if check_label:
+            hint="No route city matched. Check Last scan in the menu and select just the city line above the clock."
+        elif self.enabled:
+            hint="Pause tracking   ·   "+self.scan_note
+        else:
+            hint="Select the location text in PokeMMO" if not self.box else "Resume automatic detection"
+        self.tracker.setToolTip(hint)
+        style="live" if self.enabled and not self.problem and not check_label else "soft"
+        if self.tracker.objectName()!=style:
+            self.tracker.setObjectName(style)
+            self.tracker.style().unpolish(self.tracker)
+            self.tracker.style().polish(self.tracker)
         if self.mode==PDF_MODE:
-            self.syncbtn.setText("Open PDF  ↗")
+            self.syncbtn.setText("Open PDF")
             self.syncbtn.setToolTip("Open the included Prehistoric 5 guide")
         elif self.mode in GUIDES:
-            self.syncbtn.setText("Open guide  ↗")
+            self.syncbtn.setText("Open guide")
             self.syncbtn.setToolTip("Open " + HELLS.get(self.mode,TITLES[self.mode]) + " in Google Docs")
         else:
-            self.syncbtn.setText("↻  "+self.host.status)
-            self.syncbtn.setToolTip(self.host.warning or "Click to refresh. Checks every five minutes.")
+            self.syncbtn.setText(self.host.status)
+            self.syncbtn.setToolTip(self.host.warning or "Click to refresh Starry Dance. No automatic checks during a run.")
 
     problem=""
     def reset_scan(self, keep_city=False):
-        self.transit=False
         self.epoch+=1
         # A sync or temporary hide discards unfinished readings, but the
         # already confirmed label still belongs to the same run.
-        self.detector=(Detector(self.detector.last,self.detector.hold_first)
-                       if keep_city else Detector())
+        self.detector=Detector(self.detector.last if keep_city else None)
         self.scan_note=self.problem=""
         self.lead_scan.pending=None
 
@@ -1091,63 +1143,53 @@ class RoutePanel(QWidget):
 
     def toggle_leads(self):
         self.leads_enabled=not self.leads_enabled
-        self.restart_leads()
+        # Pausing a run must not turn a replacement into a fresh opener.
+        self.epoch+=1
+        self.lead_scan.pending=None
+        self.render()
         self.persist()
 
     def clear_opponents(self):
-        self.opponents=[None,None]
+        self.opponents=[]
         self.leads_enabled=False
         self.restart_leads()
         self.persist()
 
-    def set_opponent(self,slot,box):
+    def set_opponent_area(self,box):
         screens=display_list()
-        if box is None:
-            self.opponents[slot]=None
-            self.leads_enabled=self.leads_enabled and any(self.opponents)
-        elif state.valid_box(box,screens):
+        if state.valid_box(box,screens,limits=state.BATTLE_LIMIT):
             display=next(d for d in screens if d[0]==box[0])
-            self.opponents[slot]=dict(box=box,display=display)
+            self.opponents=[dict(box=box,display=display)]
             self.leads_enabled=True
         else:
-            self.host.recovery.append("Select a valid opponent name on one display.")
+            self.host.recovery.append("Select the opponent names on one display.")
             self.clear_opponents()
             return
         self.restart_leads()
         self.persist()
 
-    def select(self,slot=None):
+    def select(self,battle=False):
         if self.host.selecting: return
-        target="the English city name only"
-        if slot is not None:
-            target=f"opponent {slot+1}’s English name and level"
-            if not any(self.opponents):
-                answer=QMessageBox.question(self,"Read opponent leads",
-                    "Select each opponent’s name and level separately. Include only one line per box. "
-                    "These fixed areas can include other windows. Images and text stay in memory. "
-                    "Pause leads before switching tasks. Continue?",
-                    QMessageBox.Yes | QMessageBox.Cancel,QMessageBox.Cancel)
-                if answer != QMessageBox.Yes:
-                    return
-        elif not self.box:
-            answer=QMessageBox.question(self,"Select city label",
-                "Tracking reads a fixed screen rectangle, including other windows that cover it. "
+        if not self.host.capture_acknowledged:
+            answer=QMessageBox.question(self,"Select tracking area",
+                "City and opponent tracking read fixed screen areas, including windows that cover them. "
                 "Images and text stay in memory. Pause before switching tasks. Continue?",
                 QMessageBox.Yes | QMessageBox.Cancel,QMessageBox.Cancel)
             if answer != QMessageBox.Yes:
                 return
+            self.host.capture_acknowledged=True
         self.host.selecting = True
         for panel in self.host.panels:
             panel.reset_scan()
         for screen in QApplication.screens():
-            p=Picker(screen,lambda box:self.finish_select(box,slot),self.side if self.host.dual else "",target)
+            p=Picker(screen,lambda box:self.finish_select(box,battle),self.side if self.host.dual else "",battle)
             self.pickers.append(p)
             p.show()
             p.raise_()
             p.activateWindow()
         self.host.hide()
 
-    def finish_select(self,r,slot=None):
+    def finish_select(self,r,battle=False):
         self.host.selecting = False
         self.host.show()
         for p in self.pickers:
@@ -1155,8 +1197,8 @@ class RoutePanel(QWidget):
             p.deleteLater()
         self.pickers.clear()
         if r:
-            if slot is not None:
-                self.set_opponent(slot,r)
+            if battle:
+                self.set_opponent_area(r)
                 return
             screens=display_list()
             if not state.valid_box(r,screens):
@@ -1187,7 +1229,7 @@ class RoutePanel(QWidget):
         if self.enabled and (not self.signature or not state.valid_box(self.box,screens,self.signature)):
             self.host.recovery.append("Display changed. Select the city label again.")
             self.clear_box()
-        if self.leads_enabled and any(entry and not state.valid_box(entry["box"],screens,entry["display"])
+        if self.leads_enabled and any(not state.valid_box(entry["box"],screens,entry["display"],state.BATTLE_LIMIT)
                                       for entry in self.opponents):
             self.host.recovery.append("Display changed. Select opponent names again.")
             self.clear_opponents()
@@ -1206,7 +1248,7 @@ class RoutePanel(QWidget):
         scan=self.lead_scan
         if self.leads_enabled and scan.rules and not scan.locked:
             try:
-                frames=[self.frame(entry["box"]) for entry in self.opponents if entry]
+                frames=[self.frame(entry["box"]) for entry in self.opponents]
                 if None in frames:
                     frames=[]
                     scan.interrupt("Move overlay")
@@ -1242,7 +1284,7 @@ class RoutePanel(QWidget):
             self.scan_note=self.scan_note or "No text found"
             new=self.detector.observe(town)
             if new:
-                target,self.transit=destination(self.stops,self.i,new,self.smart)
+                target=destination(self.stops,self.i,new)
                 if target!=self.i:
                     try:
                         self.go(target,True)
@@ -1252,11 +1294,18 @@ class RoutePanel(QWidget):
                     self.update_status()
                     return
         if self.leads_enabled and not self.lead_scan.locked:
+            previous=self.lead_scan.line
             if result.lead_error:
                 self.lead_scan.interrupt("Lead OCR error")
             elif result.opponents is not None:
                 self.lead_scan.observe(result.opponents)
-            self.show_lead()
+            if previous==self.lead_scan.line:
+                self.show_lead_status()
+            elif previous is None:
+                self.show_lead()
+            else:
+                # Replace the opening highlight, including the folded text.
+                self.render()
         self.update_status()
 
 class Overlay(QWidget):
@@ -1269,9 +1318,10 @@ class Overlay(QWidget):
         self.setFont(font(13))
         self.online = online
         self.selecting = False
+        self.capture_acknowledged = False
         self.hotkeys = {}
         self.transition = QVariantAnimation(self)
-        self.transition.setEasingCurve(QEasingCurve.OutCubic)
+        self.transition.setEasingCurve(QEasingCurve.InOutCubic)
         self.transition.valueChanged.connect(self.blend_panel)
         self.transition.finished.connect(self.finish_transition)
         self.moving_panel = None
@@ -1297,6 +1347,7 @@ class Overlay(QWidget):
             raise RuntimeError("No usable route. Restore snapshot.json, prehistoric.json or guides.json from the full ZIP.")
         self.network = ThreadPoolExecutor(1)
         self.fetch = None
+        self.launch_check = False
         raw = {}
         self.first_run = True
         for path in (HOME/"settings.json",LEGACY_HOME/"settings.json"):
@@ -1335,10 +1386,7 @@ class Overlay(QWidget):
             self.capture_timer = QTimer(self)
             self.capture_timer.timeout.connect(self.capture)
             self.capture_timer.start(550)
-            self.sync_timer = QTimer(self)
-            self.sync_timer.timeout.connect(self.refresh)
-            self.sync_timer.start(300000)
-            self.refresh()
+            self.refresh(launch=True)
             if WIN:
                 self.register_keys()
 
@@ -1425,7 +1473,7 @@ class Overlay(QWidget):
 
     def paint_frame(self, p, frame):
         p.save()
-        p.setClipPath(frame)
+        p.setClipPath(frame,Qt.IntersectClip)
         p.fillPath(frame, QColor(BASE))
         p.fillRect(0, 0, self.width(), 40, QColor(HEADER))
         p.restore()
@@ -1443,6 +1491,7 @@ class Overlay(QWidget):
             single = QPainterPath()
             single.addRoundedRect(stationary.x()+0.5, 0.5, stationary.width()-1, stationary.height()-1, 14, 14)
             self.paint_frame(p, single)
+            p.setClipRect(self.reveal)
             p.setOpacity(self.effect.opacity())
         mid = self.width() // 2
         left, right = self.frame_heights()
@@ -1468,16 +1517,13 @@ class Overlay(QWidget):
                 p.drawRoundedRect(area, 6, 6)
         p.end()
 
-    def animations_enabled(self):
-        return motion_enabled() if self.animations is None else self.animations
-
     @property
     def closing_column(self):
         return self.moving_panel is not None and self.transition.endValue() == 0
 
     def set_animations(self, value):
-        self.animations = value
-        if self.moving_panel and not self.animations_enabled():
+        self.animations = bool(value)
+        if self.moving_panel and not self.animations:
             self.finish_transition()
         self.persist()
 
@@ -1485,7 +1531,7 @@ class Overlay(QWidget):
         if self.moving_panel:
             self.finish_transition()
         opening = not self.dual
-        if not self.isVisible() or not self.animations_enabled():
+        if not self.isVisible() or not self.animations:
             self.set_dual(opening, keep)
             return
         if opening:
@@ -1493,7 +1539,7 @@ class Overlay(QWidget):
         self.moving_panel = self.other(keep or self.left)
         self.effect = QGraphicsOpacityEffect()
         self.moving_panel.setGraphicsEffect(self.effect)
-        self.transition.setDuration(220 if opening else 140)
+        self.transition.setDuration(340 if opening else 265)
         self.transition.setStartValue(0.0 if opening else 1.0)
         self.transition.setEndValue(1.0 if opening else 0.0)
         if not opening:
@@ -1502,17 +1548,21 @@ class Overlay(QWidget):
         self.transition.start()
 
     def blend_panel(self, value):
-        if self.moving_panel:
-            self.effect.setOpacity(value)
-            direction = 1 if self.moving_panel is self.left else -1
-            x = 0 if direction == 1 else self.left.width() + PANEL_GAP
-            self.moving_panel.move(x + direction*round(4*(1-value)), 0)
+        panel=self.moving_panel
+        if panel:
+            # Reveal from the join without scaling text or shifting the other run.
+            self.effect.setOpacity(min(1.0,1.3*value))
+            hidden=round((panel.width()+PANEL_GAP)*(1-value))
+            left=hidden if panel is self.left else 0
+            self.reveal=QRect(left,0,self.width()-hidden,self.height())
+            panel.setMask(QRegion(self.reveal.translated(-panel.pos())))
             self.update()
 
     def finish_transition(self):
         self.transition.stop()
         panel = self.moving_panel
         self.moving_panel = None
+        panel.clearMask()
         panel.setGraphicsEffect(None)
         self.effect = None
         if self.transition.endValue() == 0:
@@ -1534,14 +1584,11 @@ class Overlay(QWidget):
         if WIN and self.online:
             self.register_keys()
         self.persist()
-        if enabled and self.right.mode == "Default":
-            self.refresh()
 
     def settings_data(self):
         cfg = dict(self.left.cfg, second_panel=self.right.cfg, two_columns=self.dual,
                    pos=[self.x(),self.y()], alpha=self.windowOpacity())
-        if self.animations is not None:
-            cfg["animations"] = self.animations
+        cfg["animations"] = self.animations
         return cfg
 
     def persist(self):
@@ -1614,10 +1661,11 @@ class Overlay(QWidget):
         for panel in self.panels:
             panel.capture()
 
-    def refresh(self):
+    def refresh(self, *, launch=False):
         if not self.online or self.fetch or self.pending or not any(p.mode=="Default" for p in self.panels):
             return
         self.status = "Checking…"
+        self.launch_check = launch
         self.fetch = self.network.submit(download)
         for panel in self.panels:
             panel.update_status()
@@ -1723,7 +1771,14 @@ class Overlay(QWidget):
                 self.warning="Network unavailable. Using the saved route."
                 self.update_notices()
             else:
-                self.apply_download(fresh)
+                # The launch request can finish after Start or Resume, even
+                # for a run that has since been folded or hidden.
+                if self.launch_check and any(p.mode=="Default" and not p.setup for p in (self.left,self.right)):
+                    self.status="Refresh now"
+                    self.warning="Run started before the launch check finished. Click to refresh."
+                    self.update_notices()
+                else:
+                    self.apply_download(fresh)
         for panel in (self.left,self.right):
             panel.poll()
 

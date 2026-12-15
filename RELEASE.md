@@ -1,10 +1,16 @@
-# gym-route-ovl 1.5.0-alpha.3-dev
+# gym-route-ovl 1.5.0-beta.1
 
-Unreleased branch `experiment/lead-ocr` adds optional local opponent-name recognition and highlights matching guide instructions. See README.txt for setup. The build procedure below includes the new leadscan module. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts before promoting this branch.
+Two columns is now a standard display option. Each panel keeps its own route, progress, tracking areas and preview count. Opponent OCR remains experimental.
+
+Unreleased branch `experiment/lead-ocr` highlights guide instructions using one area around both opponent names. Reselect previously saved battle boxes to combine them. The menu and column transitions now have an On/Off setting. Stars remain beside the city name. Only explicitly optional fights carry the Optional label. See README.txt for setup. The build procedure below includes the leadscan module. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts before promoting this branch.
+
+Automatic navigation now follows the next two distinct cities. Port shortcuts are removed. Check a Teleport heal, a skipped gym, outdoor arrivals and all Striaton tabs. Verify the colored opening pairs in Up next and the shared capture reminder. Starry Dance checks at launch when selected and on manual refresh. A late launch response must leave a started run intact.
+
+Opening checks stop after a decision. Only explicitly named follow-ups continue. Test Pewter in Prehistoric 5 and Sootopolis and Driftveil in 7 Hells Meloetta. Verify a later Starry Dance switch cannot activate a lead-only solve.
 
 ## Previous build 1.5.0-alpha.2
 
-Private experimental candidate on `experiment/two-columns`. Keep the previous application folder and back up your profile before trying this build. Public stable release remains on hold pending the manual checks below.
+The [previous prerelease](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v1.5.0-alpha.2) introduced two columns. Keep the previous application folder and back up your profile before trying this build.
 
 ## Changes since 1.5.0-alpha.1
 
@@ -13,10 +19,12 @@ Private experimental candidate on `experiment/two-columns`. Keep the previous ap
 - Starry Dance tries the current cache, previous valid backup, legacy cache and snapshot in order. Other damaged routes are isolated. Restore the named files from this ZIP if a guide is unavailable.
 - A refresh follows each saved gym by name, including individual Striaton leaders. Removing a saved gym or dropping more than a quarter of the route requires review. Cancel defers the entire change. An unsupported document layout leaves the last usable copy in place. A future sync can retry.
 - Settings fields recover independently. Only one running instance can lock the profile. A saved city box without a matching display name, size, scale and origin needs reselection. Pause before covering the label or moving the game.
-- Two matching readings confirm a location. A manual jump suppresses the previously seen city. If it was unknown, the next confirmed label becomes the baseline. A different confirmed city resumes navigation. Pause and resume to read the current city again.
+- Two matching readings confirm a location. A manual jump suppresses the previously seen city. A different confirmed city resumes navigation. Pause and resume to read the current city again.
 - Folded panels show tracking and a Show notes action when there are details. Space or Enter activates a focused button. Use J for Jump, arrows for navigation and Space on a panel to fold. The frame refits when the work area changes. The existing artwork, separate headers and motion preferences remain.
 
 ## Build and verification
+
+Run the full offline suite after changes to tracking, navigation or rendering. Before sharing a build, run the packaged smoke check and compare cold navigation times and warm OCR times with the last working build on the same machine. Investigate sustained scan times approaching the 550 ms capture interval. Before merging, check a live indoor and outdoor city change, a lead match, a manual jump and two simultaneous runs. Add a synthetic regression case for each new failure.
 
 Run from the source root. The private Windows build uses the existing runtime archive at `../outputs/StarryRoute-1.3-Windows.zip`. Its required SHA-256 is `41fe88d83e2489f7116c6c052fb4fa19aabf964574b36043d287c29f077d7a66`. Supply another local path with `--runtime` if needed. No runtime is downloaded. Use `package_release.py` for this version so the state module, guide data and notices are included.
 
@@ -44,7 +52,7 @@ Get-Content dist\SHA256SUMS.txt
 
 Compare both hashes with the manifest. Rebuild into a second empty directory on the same toolchain to compare results. The packer fixes member order, timestamps, modes and text line endings. It verifies all members after compression. It copies only Runtime from the pinned input. The Linux ZIP uses its own shell launcher and installs dependencies separately.
 
-The Windows smoke test extracts to a temporary path with spaces and runs packaged `launch.py` twice with the packaged console interpreter. The test substitutes offline operation, an invisible window, isolated profiles and synthetic input. It exercises all five routes and verifies two independent positions after process restart. It does not exercise the shell association or pythonw launcher. The source checks also block real networking, screen capture and global shortcut registration.
+The Windows smoke test extracts to a temporary path with spaces and runs packaged `launch.py` twice with the packaged console interpreter. The test substitutes offline operation, an invisible window, isolated profiles and synthetic input. It checks that Goldenrod advances to Violet with the indoor and channel labels visible while scanning opponents, then verifies a Pelipper highlight. It also checks an Olivine detour, an outdoor skip to Blackthorn and a late Toxicroak at Pewter. It exercises all five routes and verifies two independent positions after process restart. It does not exercise the shell association or pythonw launcher. The source checks also block real networking, screen capture and global shortcut registration.
 
 ## Dependency inventory
 

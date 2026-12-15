@@ -1,6 +1,7 @@
 """Opponent label matching. Only positive, unambiguous guide conditions are actionable."""
 from dataclasses import dataclass
 import re
+from time import monotonic
 
 # Preserve guide text even when the displayed species uses a different spelling.
 SPELLING = {"cincinno":"cinccino", "sygilyph":"sigilyph"}
@@ -34,6 +35,16 @@ def _species(text):
     if match:
         name = match[2].lower()
         return Opponent(SPELLING.get(name, name), int(match[1]) if match[1] else None)
+
+
+def followup_rules(lines):
+    """Only explicit later opponents. A turn in the move text is not a trigger."""
+    for index,line in enumerate(lines[1:],1):
+        match = (re.match(r"Vs\. ([A-Z][a-z]+) on turn 2:",line)
+                 or re.match(r"Vs\. [A-Z][a-z]+ or turn 2 ([A-Z][a-z]+):",line)
+                 or re.match(r"Turn 2 vs\. ([A-Z][a-z]+) — ",line))
+        if match and (mon := _species(match[1])):
+            yield Rule(index,mon)
 
 
 def rules_for(lines):
@@ -87,37 +98,111 @@ def identify(text, names):
         return Opponent("", level)
 
 
+_LABEL = re.compile(
+    r"(?<![a-z0-9])(?:[a-z]{3,12}?\s*(?:lvl?|level)\.?\s*\d{1,3}|"
+    r"(?:lvl?|level)\.?\s*\d{1,3}\s+[a-z]{3,12}|[a-z]{3,12})(?![a-z0-9])", re.I)
+
+
+def extract(text, names):
+    """Read one or two HUD labels per line. Keep each level with its own name."""
+    found = []
+    for line in text[:512].splitlines():
+        line = line.replace("♂"," ").replace("♀"," ")
+        # Otherwise Farfetch'd is split before the level and the opening
+        # opponent vanishes from the evidence for a non-match.
+        line = re.sub(r"\bFarfetch['’]d\b","Farfetchd",line,flags=re.I)
+        labels = _LABEL.findall(line)
+        if not 1 <= len(labels) <= 2:
+            continue
+        for label in labels:
+            mon = identify(label,names)
+            if mon is not None:
+                found.append(mon)
+    return tuple(found)
+
+
 class LeadScan:
-    """Hold the first confirmed solve so replacements cannot change the opening."""
-    def __init__(self, lines, slots):
-        rules = rules_for(lines)
-        self.rules = tuple(r for r in rules if slots >= (2 if r.second else 1))
+    """Decide the opener once. Only explicit follow-ups can change the solve."""
+    def __init__(self, lines):
+        self.openers = rules_for(lines)
+        self.followups = tuple(followup_rules(lines))
+        self.rules = self.openers + self.followups
         self.names = frozenset(mon.name for rule in self.rules
                                for mon in (rule.first, rule.second) if mon)
+        self.watching = False
         self.pending = None
+        self.started = None
         self.line = None
         self.locked = False
-        self.status = "Scanning leads" if self.rules else ("Select both names" if rules else "No lead rule")
+        self.status = "Scanning leads" if self.rules else "No lead rule"
 
     def interrupt(self, message):
         self.pending = None
         self.status = message
 
+    def _finish_opening(self, evidence):
+        self.pending = None
+        matches = {r.line for r in evidence}
+        if len(matches)==1:
+            self.line = matches.pop()
+            rule = evidence[0]
+            self.status = "✓ " + " + ".join(mon.name.title() for mon in (rule.first,rule.second) if mon)
+        else:
+            self.status = "Conflicting leads" if matches else "No lead match"
+        # A Toxicroak opener already highlights both Pewter instructions.
+        # Sableye and Seismitoad share one line at Driftveil.
+        seen = {mon.name for rule in evidence for mon in (rule.first,rule.second) if mon}
+        pending = tuple(r for r in self.followups if r.line!=self.line and r.first.name not in seen)
+        if not pending:
+            self.locked = True
+            return
+        self.watching = True
+        self.followups = pending
+        self.names = frozenset(r.first.name for r in pending)
+        self.status = self.watch_status = "Watching " + " / ".join(sorted(n.title() for n in self.names))
+
+    def _observe_followup(self, readings):
+        hits = [rule for rule in self.followups if rule.matches(readings)]
+        if len(hits)!=1:
+            self.interrupt(self.watch_status)
+            return
+        rule = hits[0]
+        if self.pending!=rule:
+            self.pending = rule
+            self.status = "Checking " + rule.first.name.title()
+            return
+        self.pending = None
+        self.line = rule.line
+        self.status = "✓ " + rule.first.name.title()
+        self.locked = True
+        self.watching = False
+
     def observe(self, readings):
         if self.locked:
             return
-        matches = {r.line for r in self.rules if r.matches(readings)}
-        if not matches and not (readings and all(mon and mon.level for mon in readings)):
+        if self.watching:
+            self._observe_followup(readings)
+            return
+        # Bound a noisy opening once a battle label is readable. Travel time
+        # before the battle does not count. Never wait indefinitely for a
+        # missing partner only to accept a switch several turns later.
+        now = monotonic()
+        if self.started is not None and now-self.started >= 4:
+            self._finish_opening(())
+            if self.locked:
+                self.status = "Unclear leads"
+            return
+        if self.started is None and any(readings):
+            self.started = now
+        # Confirm the relevant condition even if the other label flickers.
+        evidence = tuple(r for r in self.openers if r.matches(readings))
+        levels = tuple(sorted(mon.level for mon in readings if mon and mon.level))
+        if not evidence and not levels and not any(r.matches(readings) for r in self.followups):
             self.interrupt("Scanning leads")
             return
-        if self.pending != readings:
-            self.pending = readings
+        key = evidence or levels or readings
+        if self.pending != key:
+            self.pending = key
             self.status = "Checking leads"
             return
-        self.locked = True
-        if len(matches) != 1:
-            self.status = "Conflicting leads" if matches else "No lead match"
-            return
-        self.line = matches.pop()
-        rule = next(r for r in self.rules if r.line == self.line and r.matches(readings))
-        self.status = "✓ " + " + ".join(mon.name.title() for mon in (rule.first,rule.second) if mon)
+        self._finish_opening(evidence)
