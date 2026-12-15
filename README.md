@@ -4,7 +4,7 @@ An always-on-top gym rerun companion for PokeMMO. Follow one route or run two si
 
 ![Independent Starry Dance and Prehistoric 5 runs](docs/two-columns.png)
 
-**1.5.0-beta.1** · Two columns is a standard feature. Opponent recognition is experimental. You can navigate manually with both OCR features turned off.
+**1.5.0-beta.2** · Two columns is a standard feature. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
 
 ## Get started
 
@@ -37,7 +37,9 @@ Menus fade in and the second panel opens from the center divider. **••• �
 
 ![Pelipper opening in Violet and a later Toxicroak in Pewter](docs/opponent-leads.png)
 
-Open **••• → Opponent leads → Select name area** during a battle. Draw **one rectangle around both English names** and include the levels when visible. Both side-by-side and stacked labels work. Keep the box tight to avoid chat or battle messages. Each panel saves its own battle area independently of the city box. Opponent tracking also works with manual gym navigation.
+Click **Select leads** on each expanded panel during a battle, or open **••• → Opponent leads → Select name area**. Draw **one rectangle around both English names** and include the levels when visible. Both side-by-side and stacked labels work. Keep the box tight to avoid chat or battle messages. Each panel saves its own battle area independently of the city box. Opponent tracking also works with manual gym navigation.
+
+Each panel can read a city and an opponent area at the same time. **No lead rule** means the current fight has no supported opponent condition. The saved area works again at the next eligible fight.
 
 Two consistent readings highlight the matching guide instruction with a check mark. A single-name rule can match either side. Pair rules need both names, in either order. The first decision locks the opening, including when neither lead matches. **Rescan** starts a new opening check, so use it only while the original leads are visible. Folded mode shows the matched instruction. Use **Show notes** for the full sequence.
 

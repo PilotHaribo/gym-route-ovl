@@ -375,6 +375,84 @@ class LeadPanels(WindowCase):
             other.left.finish_select(None)
             self.assertEqual(question.call_count,3)
 
+    def test_rustboro_select_leads_on_either_panel(self):
+        left,right=self.left,self.right
+        for p,mode,box in [(left,route.LUCKY,self.one),(right,route.PILLARS,self.two)]:
+            p.choose_mode(mode)
+            p.go(p.find("Rustboro"))
+            self.assertTrue(p.select_leads.isVisibleTo(self.window))
+            with patch.object(p,"select") as select:
+                p.select_leads.click()
+                select.assert_called_once_with(battle=True)
+            p.finish_select(box,battle=True)
+            self.assertTrue(p.select_leads.isHidden())
+            self.assertTrue(p.leadbar.isVisibleTo(self.window))
+        self.assertIn("Scanning",left.lead_status.text())
+        self.assertEqual(right.lead_status.text(),"No lead rule")
+        self.assertFalse(right.rescan.isEnabled())
+        right.forward()
+        self.assertTrue(right.rescan.isEnabled())
+        self.assertIn("Scanning",right.lead_status.text())
+        for _ in range(2):
+            self.submit(left,"Tyranitar","Relicanth")
+            self.submit(right,"Chansey")
+        left.detector.observe("Rustboro")
+        left.detector.observe("Rustboro")
+        self.window.capture_acknowledged=True
+        with patch.object(app,"Picker"):
+            right.select(battle=True)
+            right.finish_select(None,battle=True)
+        self.assertEqual(left.detector.last,"Rustboro")
+        self.assertTrue(left.lead_scan.locked)
+        self.assertEqual(right.opponents[0]["box"],self.two)
+        right.clear_opponents()
+        self.assertTrue(right.select_leads.isVisibleTo(self.window))
+        self.assertFalse(left.select_leads.isVisibleTo(self.window))
+        self.assertIn("Tyranitar",left.lead_status.text())
+
+    def test_four_areas_in_parallel_and_independent_pause(self):
+        import threading
+        w=self.window
+        left,right=w.panels
+        frames={0:frame("Fortree City"),50:battle_image("Altaria","Golem",True),
+                160:frame("Petalburg City"),210:battle_image("Chansey","Onix",True)}
+        for p,mode,y in [(left,route.LUCKY,0),(right,route.PILLARS,160)]:
+            p.choose_mode(mode)
+            p.go(p.find("Fortree" if p is left else "Petalburg"))
+            p.finish_select([self.one[0],0,y,300,48])
+            p.set_opponent_area([self.one[0],0,y+50,300,100])
+        barrier=threading.Barrier(2)
+        def scan(*args):
+            barrier.wait(timeout=10)
+            return vision.scan_panel(*args)
+        def cycle():
+            w.capture()
+            for p in w.panels:
+                if p.read:
+                    p.read.result(timeout=12)
+            w.poll()
+        with patch.object(w,"covers",return_value=False),patch.object(
+                app,"capture_frame",side_effect=lambda screen,x,y,width,h:frames[y]) as grab:
+            with patch.object(app,"scan_panel",side_effect=scan):
+                cycle()
+                cycle()
+            self.assertEqual(grab.call_count,8)
+            self.assertEqual((left.detector.last,right.detector.last),("Fortree","Petalburg"))
+            self.assertIn("Altaria",left.lead_status.text())
+            self.assertIn("Chansey",right.lead_status.text())
+            left.track()
+            left.toggle_leads()
+            right.rescan.click()
+            grab.reset_mock()
+            cycle()
+            self.assertEqual([call.args[2] for call in grab.call_args_list],[160,210])
+            cycle()
+            self.assertIn("Chansey",right.lead_status.text())
+            self.assertTrue(left.lead_scan.locked)
+            self.assertFalse(left.leads_enabled)
+            self.assertFalse(left.enabled)
+            self.assertEqual(left.i,left.find("Fortree"))
+
     def test_stale_read_and_capture_gates(self):
         p=self.right
         p.set_opponent_area(self.one)

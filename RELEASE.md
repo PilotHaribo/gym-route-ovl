@@ -1,4 +1,6 @@
-# gym-route-ovl 1.5.0-beta.1
+# gym-route-ovl 1.5.0-beta.2
+
+Both expanded panels offer Select leads until their own opponent area is saved. Use Jump → Starting items to restart. All menus share rounded corners. Hover the app name or the Left or Right label to verify the running version.
 
 Two columns is now a standard display option. Each panel keeps its own route, progress, tracking areas and preview count. Opponent OCR remains experimental.
 

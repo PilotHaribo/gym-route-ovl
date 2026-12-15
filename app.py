@@ -193,6 +193,8 @@ def icon_button(name, action, hint):
 class Menu(QMenu):
     def __init__(self, parent):
         super().__init__(parent)
+        self.setWindowFlag(Qt.FramelessWindowHint,True)
+        self.setAttribute(Qt.WA_TranslucentBackground)
         self.host = parent.host
         self.setFont(font(13))
         self.fade = QVariantAnimation(self)
@@ -226,7 +228,10 @@ class Menu(QMenu):
             color.setAlphaF(.95*opacity)
             wash.setColorAt(position,color)
         painter=QPainter(self)
-        painter.fillRect(self.rect().adjusted(1,1,-1,-1),wash)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(wash)
+        painter.drawRoundedRect(self.rect().adjusted(1,1,-1,-1),8,8)
         painter.end()
 
     def hideEvent(self, event):
@@ -473,7 +478,7 @@ QScrollBar:vertical {width:5px;background:transparent}
 QScrollBar::handle:vertical {background:#405373;border-radius:2px;min-height:20px}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {height:0}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {background:transparent}
-QMenu {background:#172133;border:1px solid #39485f;padding:4px;color:#eef4ff}
+QMenu {background:#172133;border:1px solid #39485f;border-radius:9px;padding:4px;color:#eef4ff}
 QMenu::item {padding:6px 28px;border-radius:6px}
 QMenu::item:selected {background:#2b4056;color:#ffffff}
 QMenu::item:disabled {color:#a0b0c9}
@@ -530,6 +535,7 @@ class RoutePanel(QWidget):
         self.badge.setPixmap(logo().scaled(28,28,Qt.KeepAspectRatio,Qt.SmoothTransformation))
         bar.addWidget(self.badge)
         self.brand = label(APP_NAME,14,TEXT,600)
+        self.brand.setToolTip(f"{APP_NAME} {VERSION}")
         bar.addWidget(self.brand)
         self.route_title = button("", self.route_menu, "Choose route", "route", height=28)
         self.route_title.setIcon(QIcon(glyph("down")))
@@ -554,6 +560,10 @@ class RoutePanel(QWidget):
         strip=layout(self.strip,True,spacing=4)
         self.tracker=button("",self.track,style="soft",height=28,size=12)
         strip.addWidget(self.tracker)
+        self.select_leads=button("Select leads",lambda:self.select(battle=True),
+                                 "Draw one box around both opponent names and levels","soft",height=28,size=12)
+        self.select_leads.setAccessibleName("Select opponent leads")
+        strip.addWidget(self.select_leads)
         strip.addStretch()
         self.syncbtn=button("",self.refresh,"Check for route changes now",height=28,size=12)
         self.syncbtn.setIconSize(QSize(13,13))
@@ -746,7 +756,8 @@ class RoutePanel(QWidget):
         self.route_title.setText(title.replace("7 Hells · ", "7H · ") if compact else title)
         self.route_title.setToolTip("Choose route · " + HELLS.get(self.mode, title))
         syncing=self.mode=="Default"
-        self.syncbtn.setIcon(self.refresh_icon if syncing else self.external_icon)
+        icon=self.refresh_icon if syncing else self.external_icon
+        self.syncbtn.setIcon(QIcon() if self.width()<360 and not self.select_leads.isHidden() else icon)
         self.syncbtn.setLayoutDirection(Qt.LeftToRight if syncing else Qt.RightToLeft)
         self.exit_button.setToolTip("Hide " + self.side.lower() + " panel" if dual else "Exit")
         self.exit_button.setAccessibleName(self.exit_button.toolTip())
@@ -756,6 +767,7 @@ class RoutePanel(QWidget):
         steps=self.stops
         s=steps[self.i]
         self.leadbar.setVisible(not self.setup and any(self.opponents))
+        self.select_leads.setVisible(not self.setup and not self.fold and not self.opponents)
         key=(self.mode,self.i,self.setup,tuple(s["lines"]))
         if self.lead_key!=key:
             self.lead_key=key
@@ -1025,7 +1037,6 @@ class RoutePanel(QWidget):
             self.persist()
         option(m, "Two columns", self.host.toggle_columns, self.host.dual)
         self.add_routes(m.submenu("Route   ·   "+TITLES[self.mode]))
-        option(m,"Starting items / restart",self.show_setup)
         sub=m.submenu("Upcoming cities   ·   "+str(self.look))
         for n in range(6):
             option(sub,str(n),lambda n=n:count(n),self.look==n)
@@ -1083,7 +1094,6 @@ class RoutePanel(QWidget):
             else:
                 town=self.detector.last if self.detector.candidate==self.detector.last else None
                 title=(town or "Scanning")+" · Pause"
-        self.tracker.setText(title)
         self.tracker.setAccessibleName(title)
         if check_label:
             hint="No route city matched. Check Last scan in the menu and select just the city line above the clock."
@@ -1106,6 +1116,12 @@ class RoutePanel(QWidget):
         else:
             self.syncbtn.setText(self.host.status)
             self.syncbtn.setToolTip(self.host.warning or "Click to refresh Starry Dance. No automatic checks during a run.")
+        if not self.select_leads.isHidden() and self.width()<360:
+            # Keep long diagnostics readable alongside both setup controls.
+            available=self.width()-24-8-self.select_leads.sizeHint().width()-self.syncbtn.sizeHint().width()
+            if self.tracker.fontMetrics().horizontalAdvance(title)+10>available:
+                title=title.removesuffix(" · Pause")
+        self.tracker.setText(title)
 
     problem=""
     def reset_scan(self, keep_city=False):
@@ -1180,7 +1196,7 @@ class RoutePanel(QWidget):
             self.host.capture_acknowledged=True
         self.host.selecting = True
         for panel in self.host.panels:
-            panel.reset_scan()
+            panel.reset_scan(keep_city=True)
         for screen in QApplication.screens():
             p=Picker(screen,lambda box:self.finish_select(box,battle),self.side if self.host.dual else "",battle)
             self.pickers.append(p)

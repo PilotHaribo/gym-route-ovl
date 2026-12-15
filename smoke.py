@@ -80,6 +80,45 @@ def check_tracking(panel):
     panel.clear_box()
 
 
+def check_two_columns(window):
+    screen=app.QApplication.primaryScreen().name()
+    left,right=window.panels
+    frames={0:label_frame("Fortree City CH 4"),
+            50:label_frame("Altaria Lv. 80     Onix Lv. 78"),
+            100:label_frame("Petalburg City CH 4"),
+            150:label_frame("Chansey Lv. 80     Golem Lv. 78")}
+    def inspect(menu,*args):
+        labels=[a.text() for a in menu.actions()]
+        assert labels[0]=="Two columns" and "Starting items / restart" not in labels
+        assert "Opponent leads" in labels
+    for panel,mode,y in [(left,route.LUCKY,0),(right,route.PILLARS,100)]:
+        panel.choose_mode(mode)
+        panel.go(panel.find("Rustboro"))
+        with patch.object(app.Menu,"exec",new=inspect):
+            panel.menu()
+        assert app.VERSION in panel.brand.toolTip()
+        assert panel.select_leads.isVisibleTo(window)
+        panel.finish_select([screen,0,y,390,40])
+        panel.set_opponent_area([screen,0,y+50,390,40])
+    assert right.lead_status.text()=="No lead rule"
+    timings=[]
+    def read(panel,box):
+        return frames[box[2]]
+    with patch.object(app.RoutePanel,"frame",new=read):
+        for i in range(4):
+            started=perf_counter()
+            window.capture()
+            for panel in window.panels:
+                panel.read.result(timeout=12)
+            window.poll()
+            if i>=2:
+                timings.append((perf_counter()-started)*1000)
+    assert (left.detector.last,right.detector.last)==("Fortree","Petalburg")
+    assert left.i==left.find("Fortree") and right.i==right.find("Petalburg")
+    assert "Altaria" in left.lead_status.text() and "Chansey" in right.lead_status.text()
+    print(f"Both menus and four OCR areas passed, warm median {median(timings):.1f} ms")
+
+
 class OfflineOverlay(app.Overlay):
     def __init__(self):
         super().__init__(online=False)
@@ -99,6 +138,7 @@ class OfflineOverlay(app.Overlay):
                 check_tracking(self.left)
                 self.left.show_setup()
                 self.set_dual(True)
+                check_two_columns(self)
                 assert len(self.available)==5
                 for mode in self.available:
                     self.left.choose_mode(mode)
@@ -114,6 +154,7 @@ class OfflineOverlay(app.Overlay):
             else:
                 assert self.dual
                 assert [(p.mode,p.i) for p in self.panels]==[(route.PILLARS,4),(route.LUCKY,22)]
+                assert [(p.box[2],p.opponents[0]["box"][2]) for p in self.panels]==[(0,50),(100,150)]
                 for panel in self.panels:
                     panel.backward()
                     assert not panel.setup

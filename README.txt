@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.5.0-beta.1
+gym-route-ovl     /     1.5.0-beta.2
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -68,7 +68,8 @@ Move overlay means the panel is covering the selected box.
 OPPONENT LEADS (EXPERIMENTAL)
 
 1   Start or resume the correct fight. When the opposing leads are visible,
-    open the three-dot menu → Opponent leads → Select name area. Draw one
+    press Select leads on each expanded panel. You can also use the
+    three-dot menu → Opponent leads → Select name area. Draw one
     box around both English names, side by side or stacked. Include levels
     when visible. Keep other text out. The city box stays separate.
     If you saved two opponent boxes, choose Reselect name area to replace
