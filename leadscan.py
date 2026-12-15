@@ -76,6 +76,66 @@ def rules_for(lines):
     return tuple(rules)
 
 
+@dataclass(frozen=True)
+class Solve:
+    line: int
+    condition: str
+    action: str
+    opening: tuple[Rule,...] = ()
+    turn2: tuple[Rule,...] = ()
+
+    def text(self):
+        separator = " —" if self.condition.startswith("Turn 2 vs. ") else ":"
+        return (self.condition + separator + " " + self.action).rstrip()
+
+
+def _opponent(value):
+    if isinstance(value,str):
+        name,level = value,None
+    elif isinstance(value,dict) and set(value)=={"name","level"}:
+        name,level = value["name"],value["level"]
+        if type(level) is not int or not 1<=level<=100:
+            raise ValueError("Invalid opponent level")
+    else:
+        raise ValueError("Invalid opponent")
+    if not isinstance(name,str) or not re.fullmatch("[A-Za-z]{3,12}",name):
+        raise ValueError("Invalid opponent name")
+    return Opponent(name.lower(),level)
+
+
+def read_solve(index,entry):
+    """Alternatives are separate lists. A pair within a list requires both names."""
+    if not index or set(entry)-{"condition","action","opening","turn2"}:
+        raise ValueError("Invalid solve fields")
+    for key in ("condition","action"):
+        text=entry.get(key)
+        if not isinstance(text,str) or not text.strip() or "\0" in text or len(text)>999:
+            raise ValueError("Invalid solve text")
+    groups=entry.get("opening",[])
+    if not isinstance(groups,list) or len(groups)>16:
+        raise ValueError("Invalid opening alternatives")
+    opening=[]
+    for pair in groups:
+        if not isinstance(pair,list) or len(pair) not in (1,2):
+            raise ValueError("Expected one opponent or a pair")
+        opening.append(Rule(index,*map(_opponent,pair)))
+    later=(Rule(index,_opponent(entry["turn2"])),) if "turn2" in entry else ()
+    return Solve(index,entry["condition"],entry["action"],tuple(opening),later)
+
+
+def import_solves(lines):
+    """Adapt published Starry Dance text and older flat guides at the boundary."""
+    opening=rules_for(lines)
+    later=tuple(followup_rules(lines))
+    for i,line in enumerate(lines[1:],1):
+        if line.startswith(("Vs. ","If ","Turn 2 vs. ")):
+            heading,sep,action=line.partition(" — " if line.startswith("Turn 2 vs. ") else ":")
+            if sep:
+                yield Solve(i,heading,action.strip(),
+                            tuple(r for r in opening if r.line==i),
+                            tuple(r for r in later if r.line==i))
+
+
 def identify(text, names):
     """Match one English battle label, never a sentence or a substring."""
     if not isinstance(text, str) or len(text) > 48:
@@ -123,9 +183,12 @@ def extract(text, names):
 
 class LeadScan:
     """Decide the opener once. Only explicit follow-ups can change the solve."""
-    def __init__(self, lines):
-        self.openers = rules_for(lines)
-        self.followups = tuple(followup_rules(lines))
+    def __init__(self, lines, solves=None):
+        if solves is None:
+            solves=import_solves(lines)
+        self.solves={s.line:s for s in solves}
+        self.openers = tuple(r for s in self.solves.values() for r in s.opening)
+        self.followups = tuple(r for s in self.solves.values() for r in s.turn2)
         self.rules = self.openers + self.followups
         self.names = frozenset(mon.name for rule in self.rules
                                for mon in (rule.first, rule.second) if mon)

@@ -38,6 +38,34 @@ def battle_image(left,right,stacked=False,offset=0):
 
 
 class LeadRules(unittest.TestCase):
+    def test_structured_conditions_ignore_display_wording(self):
+        entry={"condition":"An alternate opening","action":"Use turn 2 move.",
+               "opening":[["Golem","Onix"],[{"name":"Arcanine","level":85}]],"turn2":"Corsola"}
+        solve=leadscan.read_solve(1,entry)
+        with patch.object(leadscan,"rules_for",side_effect=AssertionError):
+            scan=leadscan.LeadScan(["open",solve.text()],[solve])
+            self.assertEqual(scan.names,{"golem","onix","arcanine","corsola"})
+            self.assertFalse(scan.openers[0].matches(readings(scan,"Golem")))
+            self.assertTrue(scan.openers[0].matches(readings(scan,"Onix","Golem")))
+            self.assertFalse(scan.openers[1].matches(readings(scan,"Arcanine Lv. 84")))
+            self.assertEqual(scan.followups[0].first.name,"corsola")
+        for field,value in [("opening","Onix"),("opening",[[]]),("opening",[["A","B","C"]]),
+                            ("turn2",{"name":"Onix","level":True}),("turn3","Typhlosion"),
+                            ("action",None),("condition","")]:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                leadscan.read_solve(1,dict(entry,**{field:value}))
+
+    def test_migrated_conditions_match_original_guides(self):
+        pdf=route.checked_stops(route.read_json(route.ROOT/"prehistoric.json"),route.PDF_MODE)
+        for stops,count in [(pdf,6),(app.GUIDES[route.PILLARS]["stops"],45),
+                            (app.GUIDES[route.STANDARD]["stops"],7),(app.GUIDES[route.LUCKY]["stops"],25)]:
+            total=0
+            for s in stops:
+                scan=leadscan.LeadScan(s["lines"],s.get("solves",()))
+                self.assertEqual(scan.openers,leadscan.rules_for(s["lines"]))
+                self.assertEqual(scan.followups,tuple(leadscan.followup_rules(s["lines"])))
+                total+=len(scan.openers)
+            self.assertEqual(total,count)
     def test_outdoor_city_pixels(self):
         towns=["Violet","Blackthorn","Goldenrod"]
         for background in ("#101721","#66af72","#99cadd","#bedaca","#f1f1f1"):
@@ -76,7 +104,7 @@ class LeadRules(unittest.TestCase):
 
     def test_guide_cases(self):
         data = route.read_json(route.ROOT/"snapshot.json")["routes"]["Default"]
-        pdf = route.read_json(route.ROOT/"prehistoric.json")
+        pdf = route.checked_stops(route.read_json(route.ROOT/"prehistoric.json"),route.PDF_MODE)
         for stops,city,names,expected in [
             (data,"Dewford",("Staraptor","Hitmontop"),"Vs. Hitmontop & Staraptor"),
             (data,"Nimbasa",("Stunfisk",),"Vs. Emolga / Stunfisk"),
@@ -91,8 +119,9 @@ class LeadRules(unittest.TestCase):
             (app.GUIDES[route.LUCKY]["stops"],"Lavaridge",("Houndoom","Torkoal"),"Vs. Torkoal + Houndoom")
         ]:
             with self.subTest(city=city,names=names):
-                lines = next(s["lines"] for s in stops if s["name"]==city)
-                scan = leadscan.LeadScan(lines)
+                stop = next(s for s in stops if s["name"]==city)
+                lines = stop["lines"]
+                scan = leadscan.LeadScan(lines,stop.get("solves"))
                 scan.observe(readings(scan,*names))
                 self.assertIsNone(scan.line)
                 scan.observe(readings(scan,*names))
@@ -112,12 +141,12 @@ class LeadRules(unittest.TestCase):
 
     def test_only_explicit_turn_two_conditions(self):
         routes={"Default":route.read_json(route.ROOT/"snapshot.json")["routes"]["Default"],
-                route.PDF_MODE:route.read_json(route.ROOT/"prehistoric.json"),
+                route.PDF_MODE:route.checked_stops(route.read_json(route.ROOT/"prehistoric.json"),route.PDF_MODE),
                 **{name:g["stops"] for name,g in app.GUIDES.items()}}
         matches={}
         for mode,stops in routes.items():
             for stop in stops:
-                second=tuple(leadscan.followup_rules(stop["lines"]))
+                second=leadscan.LeadScan(stop["lines"],stop.get("solves")).followups
                 if second:
                     matches[mode,stop["name"]]={rule.first.name for rule in second}
         self.assertEqual(matches,{(route.PDF_MODE,"Pewter"):{"toxicroak"},

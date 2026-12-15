@@ -4,11 +4,11 @@ An always-on-top gym rerun companion for PokeMMO. Follow one route or run two si
 
 ![Independent Starry Dance and Prehistoric 5 runs](docs/two-columns.png)
 
-**1.5.0-beta.2** · Two columns is a standard feature. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
+**1.5.0-beta.3** · Two columns is a standard feature. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
 
 ## Get started
 
-For this beta, [run the source](#run-from-source) from `experiment/lead-ocr`. The [stable download](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) and [previous prerelease](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v1.5.0-alpha.2) predate opponent detection.
+[Download the beta](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v1.5.0-beta.3) or [run the source](#run-from-source) from `experiment/lead-ocr`. The [stable download](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) predates opponent detection.
 
 - **Windows 10 or 11, x64** — Extract the full Windows ZIP and double-click `gym-route-ovl.cmd`. The portable build includes Python and the OCR engine.
 - **Linux, experimental** — Extract the Linux ZIP and run `sh start-linux.sh` from its folder. Use Python 3.12 with venv and an X11 desktop. The first launch downloads dependencies. Wayland may restrict screen capture and overlay placement.
@@ -21,7 +21,9 @@ For this beta, [run the source](#run-from-source) from `experiment/lead-ocr`. Th
 | --- | --- |
 | ![Starting items and opening pair at Olivine](docs/starting-items.png) | ![Castelia moves and upcoming teams](docs/castelia.png) |
 
-**Up next** shows your opening Pokémon in team colors. Hover a row for the moves. The three-dot menu controls opacity and how many cities to preview. This count does not affect tracking. **Jump → Starting items** reopens the team list. See the [full guide](README.txt) for calibration and troubleshooting.
+**Consumables** lists supplies mentioned in the route, including items for conditional plays. Hover an item to see where it comes up or **Swaps** to see held-item changes. Checks stay with each panel and route until you press **Reset** or quit. **Jump → Starting items** reopens the list during a run.
+
+**Up next** shows your opening Pokémon in team colors. Hover a row for the moves. A **★** marks optional gyms across all routes and preserves the guide’s original stars. Hover the city banner to confirm whether a starred fight is optional. The three-dot menu controls opacity and how many cities to preview. This count does not affect tracking. See the [full guide](README.txt) for calibration and troubleshooting.
 
 ## Two columns
 

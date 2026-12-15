@@ -137,8 +137,17 @@ class OfflineOverlay(app.Overlay):
                     assert not self.left.setup and self.left.i==index
                 check_tracking(self.left)
                 self.left.show_setup()
+                supplies=self.left.scroll.widget().findChildren(app.SupplyCheck)
+                assert {c.text() for c in supplies}=={"Ice Heal","Paralyze Heal"}
+                supplies[0].click()
+                assert supplies[0].isChecked()
                 self.set_dual(True)
                 check_two_columns(self)
+                self.left.go(self.left.find("Driftveil"))
+                assert "Optional" not in self.left.scroll.widget().findChild(app.Banner).detail
+                self.left.toggle_fold()
+                assert "★" in self.left.mini_city.text()
+                self.left.toggle_fold()
                 assert len(self.available)==5
                 for mode in self.available:
                     self.left.choose_mode(mode)

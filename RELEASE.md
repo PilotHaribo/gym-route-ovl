@@ -1,10 +1,16 @@
-# gym-route-ovl 1.5.0-beta.2
+# gym-route-ovl 1.5.0-beta.3
+
+Starting items now includes a consumables checklist when the route names supplies. Checkmarks belong to each route and panel for the current session. Hover an item for its gyms or Swaps for held-item changes. Reset clears just that list.
+
+Optional gyms use ★ in the banner, compact title, Jump menu and previews. Original guide stars remain. Hover a banner for confirmation. Closing the left panel clears it from the divider toward the left edge while the right panel stays in place.
+
+Local guides separate the displayed condition and action from opponent matching. Each opening group lists opponents required together, with an optional level per opponent. Any matching group qualifies. Only explicit turn2 entries enable follow-up recognition. Unmarked instructions stay manual. Starry Dance and legacy text still use the text importer. Held-item changes are recorded before or after their fight.
 
 Both expanded panels offer Select leads until their own opponent area is saved. Use Jump → Starting items to restart. All menus share rounded corners. Hover the app name or the Left or Right label to verify the running version.
 
 Two columns is now a standard display option. Each panel keeps its own route, progress, tracking areas and preview count. Opponent OCR remains experimental.
 
-Unreleased branch `experiment/lead-ocr` highlights guide instructions using one area around both opponent names. Reselect previously saved battle boxes to combine them. The menu and column transitions now have an On/Off setting. Stars remain beside the city name. Only explicitly optional fights carry the Optional label. See README.txt for setup. The build procedure below includes the leadscan module. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts before promoting this branch.
+The `experiment/lead-ocr` beta highlights guide instructions using one area around both opponent names. Reselect previously saved battle boxes to combine them. The menu and column transitions have an On/Off setting. See README.txt for setup. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts before promoting this branch.
 
 Automatic navigation now follows the next two distinct cities. Port shortcuts are removed. Check a Teleport heal, a skipped gym, outdoor arrivals and all Striaton tabs. Verify the colored opening pairs in Up next and the shared capture reminder. Starry Dance checks at launch when selected and on manual refresh. A late launch response must leave a started run intact.
 

@@ -31,6 +31,17 @@ def document():
 
 
 class DataTests(unittest.TestCase):
+    def test_live_supplies_and_item_swaps_are_rebuilt(self):
+        data=route.validate(snapshot())
+        stop=data["routes"]["Default"][2]
+        self.assertEqual(stop["after_items"],{"Blastoise":"Choice Specs"})
+        stop["lines"]=["Blizzard + Water Spout","Vs. Pelipper: Use X Attack.","[Leppa on Water Spout]"]
+        stop["before"]=["Typhlosion to Choice Scarf"]
+        current=route.validate(data)["routes"]["Default"][2]
+        self.assertEqual(current["consumables"],["X Attack","Leppa Berry"])
+        self.assertNotIn("after_items",current)
+        self.assertEqual(current["before_items"],{"Typhlosion":"Choice Scarf"})
+
     def test_cache_normalization(self):
         data = snapshot()
         del data["routes"]["Default"][0]["star"]

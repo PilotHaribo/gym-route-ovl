@@ -22,7 +22,7 @@ from PySide6.QtGui import (QColor, QPainter, QPolygon, QLinearGradient, QFont,
                            QIcon, QPixmap, QImage, QDesktopServices, QCursor, QPainterPath, QPen, QRegion)
 from PySide6.QtWidgets import (QWidget, QFrame, QVBoxLayout, QHBoxLayout, QApplication,
     QPushButton, QLabel, QScrollArea, QMenu, QSizePolicy, QProgressBar, QAbstractButton,
-    QGraphicsOpacityEffect, QInputDialog, QMessageBox)
+    QGraphicsOpacityEffect, QInputDialog, QMessageBox, QCheckBox, QGridLayout)
 from vision import recognize, scan_panel, ScanResult
 from leadscan import LeadScan
 from route import PDF_MODE, PILLARS, STANDARD, LUCKY, destination, load_guides, meloetta_item
@@ -42,8 +42,11 @@ TITLES = {"Default": "Starry Dance", PDF_MODE: PDF_MODE, PILLARS: PILLARS,
           STANDARD: "7 Hells · Standard", LUCKY: "7 Hells · Meloetta"}
 HELLS = {STANDARD: "Standard (no item swap)", LUCKY: "Lucky Girl Syndrome (Meloetta)"}
 
+def starred(stop):
+    return stop.get("optional",False) or stop["star"]
+
 def marked(s,full=False):
-    return (s["name"] if full else city(s))+(" ★" if s["star"] else "")
+    return (s["name"] if full else city(s))+(" ★" if starred(s) else "")
 
 def reminder(line,before=False):
     raw=line.strip("[]")
@@ -277,7 +280,7 @@ class Banner(QWidget):
         top.addStretch()
         box.addLayout(top)
         title=escape(city(stop))
-        if stop["star"]:
+        if starred(stop):
             title+=" <span style='font-size:15px;color:#ffcf82'>"+symbol("★")+"</span>"
         heading=layout(horizontal=True, spacing=4)
         heading.addWidget(label(title,24,TEXT,600,rich=True))
@@ -287,14 +290,12 @@ class Banner(QWidget):
         heading.addStretch()
         box.addLayout(heading)
         info=LEADERS.get(stop["name"],"Gym")
-        if stop.get("optional"):
-            info+="   ·   Optional"
         if stop.get("note"):
             detail=re.sub(r"^optional(?:, (?:or )?)?","",stop["note"],flags=re.I)
             if detail: info+="   ·   "+detail
         self.detail_label=label(info,12,"#d1e1fc",500)
         self.detail=info
-        self.setToolTip("Jump to a gym (J)\n"+info)
+        self.setToolTip("Jump to a gym (J)\n"+info+("\nOptional gym" if stop.get("optional") else ""))
         self.detail_label.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
         box.addWidget(self.detail_label)
         for child in self.findChildren(QLabel):
@@ -348,6 +349,37 @@ def preview_leads(stop):
     return " + ".join(plain)," + ".join(rich)
 
 
+class SupplyCheck(QCheckBox):
+    """Keep normal checkbox keyboard and screen-reader behavior."""
+    def __init__(self,name,gyms):
+        super().__init__(name)
+        self.setFont(font(13,500))
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFixedHeight(28)
+        self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
+        self.setToolTip("Mentioned at " + ", ".join(gyms))
+        self.setAccessibleDescription(self.toolTip())
+
+    def hitButton(self,pos):
+        return self.rect().contains(pos)
+
+    def paintEvent(self,event):
+        p=QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QColor(MINT) if self.hasFocus() else Qt.NoPen)
+        p.setBrush(QColor("#26364b") if self.underMouse() else Qt.NoBrush)
+        p.drawRoundedRect(self.rect().adjusted(1,1,-1,-1),6,6)
+        p.setPen(QColor(MINT if self.isChecked() else DIM))
+        p.setBrush(QColor(MINT) if self.isChecked() else Qt.NoBrush)
+        p.drawRoundedRect(7,7,14,14,4,4)
+        if self.isChecked():
+            p.setPen(QPen(QColor(BASE),1.8,Qt.SolidLine,Qt.RoundCap,Qt.RoundJoin))
+            p.drawPolyline(QPolygon([QPoint(10,14),QPoint(13,17),QPoint(18,11)]))
+        p.setPen(QColor(MINT if self.isChecked() else TEXT))
+        p.drawText(self.rect().adjusted(29,0,-1,0),Qt.AlignVCenter|Qt.AlignLeft,self.text())
+        p.end()
+
+
 class Preview(QAbstractButton):
     def __init__(self,stops,i,go):
         super().__init__()
@@ -367,14 +399,12 @@ class Preview(QAbstractButton):
         details=layout(spacing=2)
         row=layout(horizontal=True,spacing=8)
         row.addWidget(label(city(s),14,TEXT,600))
-        if s.get("optional"):
-            row.addWidget(label("Optional",12,GOLD,500))
-        if s["star"]:
+        if starred(s):
             row.addWidget(label(symbol("★"),13,GOLD,700,rich=True))
         if city(s)=="Striaton":
             row.addWidget(label("·  3 fights",12,DIM,500))
             for fight in stops:
-                if city(fight)=="Striaton" and fight is not s and fight["star"]:
+                if city(fight)=="Striaton" and fight is not s and starred(fight):
                     row.addWidget(label(fight["name"].split()[-1]+" "+symbol("★"),11,GOLD,600,rich=True))
         row.addStretch()
         row.addWidget(label(s["region"],12,DIM,500))
@@ -386,7 +416,9 @@ class Preview(QAbstractButton):
         arrow.setPixmap(glyph("next"))
         box.addWidget(arrow)
         self.setFocusPolicy(Qt.StrongFocus)
-        self.setAccessibleName(f"Jump to {s['name']}, lead with {names}")
+        self.setAccessibleName(f"Jump to {s['name']}, lead with {names}"+(", optional gym" if s.get("optional") else ""))
+        if s.get("optional"):
+            self.setToolTip("Optional gym\n"+self.toolTip())
         for c in self.findChildren(QLabel):
             c.setAttribute(Qt.WA_TransparentForMouseEvents)
     def paintEvent(self,event):
@@ -512,6 +544,7 @@ class RoutePanel(QWidget):
         self.mode=self.cfg["mode"]
         if self.mode not in self.modes(): self.mode="Default"
         self.positions=self.cfg.get("positions",{})
+        self.packed={}
         self.signature = cfg.get("display")
         self.restore_position()
         self.look=self.cfg.get("look",2)
@@ -694,6 +727,44 @@ class RoutePanel(QWidget):
         self.render()
         self.persist()
 
+    def add_checklist(self,box):
+        items=route.checklist(self.stops)
+        if not items:
+            return
+        checked=self.packed.setdefault(self.mode,set())
+        checked.intersection_update(items)
+        bar=layout(horizontal=True,pad=(4,0,4,0),spacing=8)
+        bar.addWidget(label("Consumables",15,TEXT,600))
+        count=label("",12,DIM,600)
+        bar.addWidget(count)
+        bar.addStretch()
+        checks=[]
+        def reset():
+            for check in checks:
+                check.setChecked(False)
+        clear=button("Reset",reset,"Clear this consumables checklist",height=25,size=12)
+        bar.addWidget(clear)
+        box.addLayout(bar)
+        def update():
+            count.setText(f"{len(checked)} of {len(items)}")
+            clear.setEnabled(bool(checked))
+        def toggle(name,on):
+            (checked.add if on else checked.discard)(name)
+            update()
+        grid=QGridLayout()
+        grid.setContentsMargins(0,0,0,0)
+        grid.setSpacing(2)
+        for i,(name,gyms) in enumerate(items.items()):
+            check=SupplyCheck(name,gyms)
+            check.setChecked(name in checked)
+            check.toggled.connect(lambda on,n=name:toggle(n,on))
+            checks.append(check)
+            grid.addWidget(check,i//2,i%2)
+        for col in (0,1):
+            grid.setColumnStretch(col,1)
+        box.addLayout(grid)
+        update()
+
     def render_setup(self):
         resume = self.i != self.start_index
         self.progress.setValue(0)
@@ -732,17 +803,29 @@ class RoutePanel(QWidget):
             if is_lead:
                 row.addWidget(label("Lead",12,DIM))
             row.addStretch()
-            row.addWidget(label(item,14,TEXT,600))
+            held=label(item,14,TEXT,600)
+            swaps=[f"{when} {s['name']}  ·  {s[key][name]}" for s in self.stops
+                   for when,key in (("Before","before_items"),("After","after_items")) if name in s.get(key,{})]
+            if swaps:
+                held.setToolTip("\n".join(swaps))
+                held.setAccessibleDescription(held.toolTip())
+                hint=label("Swaps",12,DIM)
+                hint.setToolTip(held.toolTip())
+                row.addWidget(hint)
+            row.addWidget(held)
             rows.addLayout(row)
         box.addWidget(card)
         if self.mode == LUCKY:
             hint = ("Resume with Meloetta holding " + meloetta_item(self.stops[self.i]) + "."
                     if resume else "Bring Choice Specs for Meloetta’s item swaps.")
             box.addWidget(label(hint+"\nCheck Excadrill for Rock Slide before Fuchsia.",13,DIM,500,True))
-            box.addWidget(button("Start at Mossdeep (optional)",lambda: self.go(0),
-                                 "Lead with Aerodactyl and Excadrill","soft"))
+            extra=button("Start at "+marked(self.stops[0]),lambda: self.go(0),
+                         "Optional gym. Lead with Aerodactyl and Excadrill","soft")
+            extra.setFont(font(13,600,symbols=True))
+            box.addWidget(extra)
         elif self.mode == STANDARD:
             box.addWidget(label("Standard run · No held-item swaps",13,DIM))
+        self.add_checklist(box)
         self.fit_content(content,box)
 
     def update_header(self):
@@ -768,10 +851,10 @@ class RoutePanel(QWidget):
         s=steps[self.i]
         self.leadbar.setVisible(not self.setup and any(self.opponents))
         self.select_leads.setVisible(not self.setup and not self.fold and not self.opponents)
-        key=(self.mode,self.i,self.setup,tuple(s["lines"]))
+        key=(self.mode,self.i,self.setup,tuple(s["lines"]),s.get("solves"))
         if self.lead_key!=key:
             self.lead_key=key
-            self.lead_scan=LeadScan(s["lines"])
+            self.lead_scan=LeadScan(s["lines"],s.get("solves"))
         self.lead_labels={}
         self.progress.setRange(0,len(steps))
         self.update_header()
@@ -792,7 +875,7 @@ class RoutePanel(QWidget):
         narrow=self.width()<360
         self.mini_city.setVisible(self.fold and not narrow)
         colored=opening(s,self.mode)
-        hints = ["Optional"] if s.get("optional") else []
+        hints = []
         if self.mode == LUCKY and "Meloetta" in s["leads"]:
             hints.append(meloetta_item(s).removeprefix("Choice "))
         prefix = f"<span style='color:{GOLD}'>{' · '.join(hints)} · </span>" if hints else ""
@@ -813,9 +896,9 @@ class RoutePanel(QWidget):
             tabs=layout(horizontal=True,spacing=4)
             for i,t in enumerate(steps):
                 if city(t)=="Striaton":
-                    tab=button(t["name"].split()[-1]+(" ★" if t["star"] else ""),lambda n=i:self.go(n),
+                    tab=button(t["name"].split()[-1]+(" ★" if starred(t) else ""),lambda n=i:self.go(n),
                                LEADERS.get(t["name"],""),"live" if i==self.i else "soft",height=28)
-                    if t["star"]:
+                    if starred(t):
                         tab.setFont(font(13,600,symbols=True))
                     tabs.addWidget(tab)
             box.addLayout(tabs)
@@ -838,14 +921,14 @@ class RoutePanel(QWidget):
             if line.startswith(("[","Note","RNG")) or ITEM.match(line):
                 notes.append(line.strip("[]"))
                 continue
-            if line.startswith(("Vs.","If ")):
+            solve=self.lead_scan.solves.get(index)
+            if solve:
                 if first:
                     rule=panel("#31405a",0)
                     rule.setFixedHeight(1)
                     body.addWidget(rule)
                     first=False
-                left,sep,right=line.partition(":")
-                row=label("<b style='color:#adc7ff'>"+escape(left+sep)+"</b>"+escape(right),
+                row=label("<b style='color:#adc7ff'>"+escape(solve.condition)+":</b> "+escape(solve.action),
                           13,"#dae3f5",500,True,True)
             else:
                 row=label(line,13,"#d8e6ff",500,True)
@@ -889,23 +972,22 @@ class RoutePanel(QWidget):
         lines=self.stops[self.i]["lines"]
         # A heading with no inline move introduces a multi-turn solution.
         end=scan.line+1
-        if lines[scan.line].endswith(":"):
+        match=scan.solves[scan.line]
+        if not match.action:
             while (end<len(lines) and not lines[end].startswith(("Vs.","If ","[","Note","NOTE","RNG"))
                    and not ITEM.match(lines[end])):
                 end+=1
-        elif title_match := re.fullmatch(r"If ([A-Za-z]+):.*",lines[scan.line]):
-            if end<len(lines) and lines[end].startswith(f"Turn 2 vs. {title_match[1]} "):
+        elif end in scan.solves:
+            if any(r.first==later.first for r in match.opening for later in scan.solves[end].turn2):
                 end+=1
-        title,sep,solve=lines[scan.line].partition(":")
-        if not sep:
-            title,_,solve=title.partition(" —")
+        title,solve=match.condition,match.action
         for index in range(scan.line,end):
             row=self.lead_labels.get(index)
             if row:
                 row.setStyleSheet("background:#183c3e;color:#f2fffc;border-radius:6px;padding:5px")
                 if index==scan.line:
                     row.setTextFormat(Qt.RichText)
-                    row.setText(f"<b style='color:{MINT}'>{symbol('✓')} {escape(title)}:</b>{escape(solve)}")
+                    row.setText(f"<b style='color:{MINT}'>{symbol('✓')} {escape(title)}:</b> {escape(solve)}")
         if self.fold:
             detail=solve.strip() or (lines[scan.line+1] if end>scan.line+1 else "")
             if len(detail)>120:
@@ -1007,9 +1089,8 @@ class RoutePanel(QWidget):
             if s["region"]!=group:
                 group=s["region"]
                 sub=menu.submenu(group)
-            suffix = " · Optional" if s.get("optional") else ""
-            act=sub.addAction(f'{i+1:02}   {marked(s,True)}{suffix}')
-            if s["star"]:
+            act=sub.addAction(f'{i+1:02}   {marked(s,True)}')
+            if starred(s):
                 act.setFont(font(13,symbols=True))
             act.setCheckable(True)
             act.setChecked(not self.setup and i==self.i)
@@ -1507,7 +1588,7 @@ class Overlay(QWidget):
             single = QPainterPath()
             single.addRoundedRect(stationary.x()+0.5, 0.5, stationary.width()-1, stationary.height()-1, 14, 14)
             self.paint_frame(p, single)
-            p.setClipRect(self.reveal)
+            p.setClipRegion(self.reveal)
             p.setOpacity(self.effect.opacity())
         mid = self.width() // 2
         left, right = self.frame_heights()
@@ -1566,12 +1647,15 @@ class Overlay(QWidget):
     def blend_panel(self, value):
         panel=self.moving_panel
         if panel:
-            # Reveal from the join without scaling text or shifting the other run.
+            # The left close retreats from the divider to the outside edge.
+            # Keep the surviving panel fixed while the gap opens beside it.
             self.effect.setOpacity(min(1.0,1.3*value))
             hidden=round((panel.width()+PANEL_GAP)*(1-value))
-            left=hidden if panel is self.left else 0
-            self.reveal=QRect(left,0,self.width()-hidden,self.height())
-            panel.setMask(QRegion(self.reveal.translated(-panel.pos())))
+            edge=self.right.x() if panel is self.left else self.width()
+            self.reveal=QRegion(0,0,edge-hidden,self.height())
+            panel.setMask(self.reveal.translated(-panel.pos()))
+            if panel is self.left:
+                self.reveal=self.reveal.united(QRegion(self.right.geometry()))
             self.update()
 
     def finish_transition(self):

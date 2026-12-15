@@ -158,7 +158,9 @@ class ColumnTests(WindowCase):
         w.toggle_columns(keep=w.right)
         w.transition.pause()
         w.transition.setCurrentTime(w.transition.duration()//2)
-        self.assertEqual(w.grab().toImage().pixelColor(round(25*scale),round(28*scale)).alpha(),0)
+        image=w.grab().toImage()
+        for x,visible in [(25,True),(mid-50,False),(mid+50,True),(w.width()-25,True)]:
+            self.assertEqual(image.pixelColor(round(x*scale),round(28*scale)).alpha()>0,visible)
         w.set_animations(False)
         self.assertIsNone(w.moving_panel)
         self.assertTrue(self.left.mask().isEmpty())
@@ -249,7 +251,90 @@ class ColumnTests(WindowCase):
             p.render()
             content=p.scroll.widget()
             self.assertFalse(any("Guide marker" in label.text() for label in content.findChildren(app.QLabel)))
-            self.assertEqual("Optional" in content.findChild(app.Banner).detail,optional)
+            self.assertNotIn("Optional",content.findChild(app.Banner).detail)
+            self.assertEqual("Optional gym" in content.findChild(app.Banner).toolTip(),optional)
+
+    def test_optional_stars_on_every_surface(self):
+        p=self.left
+        seen=[]
+        for mode in p.modes():
+            p.choose_mode(mode)
+            for i,stop in enumerate(p.stops):
+                if not stop.get("optional"):
+                    continue
+                seen.append(stop["name"])
+                self.assertEqual(app.marked(stop,True),stop["name"]+" ★")
+                if i:
+                    p.go(i-1)
+                    row=p.scroll.widget().findChild(app.Preview)
+                    text=" ".join(l.text() for l in row.findChildren(app.QLabel))
+                    self.assertIn("★",text)
+                    self.assertNotIn("Optional",text)
+                else:
+                    self.assertTrue(any("Mossdeep ★" in b.text() for b in
+                                        p.scroll.widget().findChildren(app.QPushButton)))
+                p.go(i)
+                banner=p.scroll.widget().findChild(app.Banner)
+                self.assertIn("★","".join(l.text() for l in banner.findChildren(app.QLabel)))
+                self.assertNotIn("Optional",banner.detail)
+                def inspect(menu,*args):
+                    options=[b.text() for a in menu.actions() if a.menu() for b in a.menu().actions()]
+                    self.assertIn(f"{i+1:02}   {stop['name']} ★",options)
+                    self.assertFalse(any("Optional" in opt for opt in options))
+                with patch.object(app.Menu,"exec",new=inspect):
+                    p.jump()
+                p.toggle_fold()
+                self.assertIn("★",p.mini_city.text())
+                self.assertNotIn("Optional",p.mini.text())
+                p.toggle_fold()
+        self.assertCountEqual(seen,["Nacrene","Opelucid","Mossdeep","Sootopolis",
+                                    "Driftveil","Olivine","Blackthorn"])
+
+    def test_left_close_preserves_right_screen_position_and_run(self):
+        w=self.window
+        w.set_animations(True)
+        self.right.choose_mode(route.LUCKY)
+        self.right.go(self.right.find("Driftveil"))
+        start=self.right.mapToGlobal(QPoint(0,0))
+        self.left.exit_button.click()
+        w.transition.pause()
+        # Sample after the wipe has crossed the 8 px gap between columns.
+        for time in (70,120,190):
+            w.transition.setCurrentTime(time)
+            self.assertEqual(self.right.mapToGlobal(QPoint(0,0)),start)
+            self.assertTrue(self.left.mask().contains(QPoint(4,30)))
+            self.assertFalse(self.left.mask().contains(QPoint(self.left.width()-1,30)))
+        w.finish_transition()
+        self.assertIs(w.left,self.right)
+        self.assertEqual(w.left.mapToGlobal(QPoint(0,0)),start)
+        self.assertEqual(w.left.stops[w.left.i]["name"],"Driftveil")
+
+    def test_independent_packing_checks(self):
+        p,r=self.left,self.right
+        def boxes(panel):
+            return {c.text():c for c in panel.scroll.widget().findChildren(app.SupplyCheck)}
+        self.assertEqual(set(boxes(p)),{"X Special","X Speed","X Accuracy","Leppa Berry","Potion"})
+        self.assertIn("Castelia",boxes(p)["Potion"].toolTip())
+        boxes(p)["Potion"].click()
+        self.assertFalse(boxes(r)["Potion"].isChecked())
+        r.choose_mode(route.PDF_MODE)
+        self.assertEqual(set(boxes(r)),{"Ice Heal","Paralyze Heal"})
+        boxes(r)["Ice Heal"].click()
+        p.choose_mode(route.STANDARD)
+        self.assertFalse(boxes(p))
+        p.choose_mode(route.PILLARS)
+        self.assertEqual(set(boxes(p)),{"X Attack","X Speed","X Special"})
+        p.choose_mode(route.LUCKY)
+        self.assertEqual(set(boxes(p)),{"X Attack","X Speed","X Special","X Accuracy","Leppa Berry"})
+        p.choose_mode("Default")
+        p.forward()
+        p.show_setup()
+        self.assertTrue(boxes(p)["Potion"].isChecked())
+        reset=next(b for b in p.scroll.widget().findChildren(app.QPushButton) if b.text()=="Reset")
+        reset.click()
+        self.assertFalse(boxes(p)["Potion"].isChecked())
+        self.assertTrue(boxes(r)["Ice Heal"].isChecked())
+        self.assertFalse(boxes(self.open_window().right)["Ice Heal"].isChecked())
 
     def test_guide_button_uses_the_selected_route(self):
         self.right.choose_mode(route.PDF_MODE)

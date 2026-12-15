@@ -17,7 +17,7 @@
         "leads": ["Blastoise", "Togekiss"],
         "lines": [
           "Water Spout + Helping Hand",
-          "Vs. Houndoom or Lv. 85 Arcanine: Togekiss uses Hyper Voice instead.",
+          {"condition": "Vs. Houndoom or Lv. 85 Arcanine", "action": "Togekiss uses Hyper Voice instead.", "opening": [["Houndoom"], [{"name": "Arcanine", "level": 85}]]},
           "[Heal if Blastoise took damage.]"
         ]
       },
@@ -34,7 +34,7 @@
         "lines": [
           "Water Spout + Explosion",
           "Then Typhlosion and Togekiss use Eruption + Hyper Voice.",
-          "Vs. Swellow: Fake Out on Swellow + Explosion. Follow with Vanilluxe’s Blizzard + Togekiss’s Hyper Voice."
+          {"condition": "Vs. Swellow", "action": "Fake Out on Swellow + Explosion. Follow with Vanilluxe’s Blizzard + Togekiss’s Hyper Voice.", "opening": [["Swellow"]]}
         ]
       },
       {
@@ -43,7 +43,7 @@
         "leads": ["Typhlosion", "Garchomp"],
         "lines": [
           "Eruption + Dragon Claw",
-          "Vs. Zebstrika: Replace Garchomp with Togekiss for Hyper Voice.",
+          {"condition": "Vs. Zebstrika", "action": "Replace Garchomp with Togekiss for Hyper Voice.", "opening": [["Zebstrika"]]},
           "[Heal after this fight.]"
         ]
       },
@@ -59,10 +59,10 @@
         "leads": ["Blastoise", "Weezing"],
         "lines": [
           "Water Spout + Explosion",
-          "Vs. Stantler or Blissey: Eruption + Hyper Voice next.",
-          "Vs. Spinda: Blizzard + Earthquake next.",
-          "Vs. Chansey: Eruption + Blizzard next.",
-          "Vs. Kecleon: Earthquake + Hyper Voice next.",
+          {"condition": "Vs. Stantler or Blissey", "action": "Eruption + Hyper Voice next.", "opening": [["Stantler"], ["Blissey"]]},
+          {"condition": "Vs. Spinda", "action": "Blizzard + Earthquake next.", "opening": [["Spinda"]]},
+          {"condition": "Vs. Chansey", "action": "Eruption + Blizzard next.", "opening": [["Chansey"]]},
+          {"condition": "Vs. Kecleon", "action": "Earthquake + Hyper Voice next.", "opening": [["Kecleon"]]},
           "[Heal before Kanto.]"
         ]
       },
@@ -72,7 +72,7 @@
         "leads": ["Typhlosion", "Garchomp"],
         "lines": [
           "Eruption + Dragon Claw",
-          "Vs. Politoed: Eruption + Earthquake, then Blizzard + Earthquake.",
+          {"condition": "Vs. Politoed", "action": "Eruption + Earthquake, then Blizzard + Earthquake.", "opening": [["Politoed"]]},
           "[Heal if Typhlosion fainted.]"
         ]
       },
@@ -83,7 +83,7 @@
         "lines": [
           "Water Spout + Explosion",
           "Then use Eruption + Hyper Voice.",
-          "Vs. Victreebel: Follow with Eruption + Dragon Claw instead."
+          {"condition": "Vs. Victreebel", "action": "Follow with Eruption + Dragon Claw instead.", "opening": [["Victreebel"]]}
         ]
       },
       {
@@ -92,7 +92,7 @@
         "leads": ["Typhlosion", "Garchomp"],
         "lines": [
           "Eruption + Dragon Claw",
-          "Vs. Espeon or Wobbuffet: Eruption + Earthquake, then Hyper Voice + Earthquake.",
+          {"condition": "Vs. Espeon or Wobbuffet", "action": "Eruption + Earthquake, then Hyper Voice + Earthquake.", "opening": [["Espeon"], ["Wobbuffet"]]},
           "[Heal after this fight.]"
         ]
       },
@@ -102,9 +102,9 @@
         "leads": ["Blastoise", "Weezing"],
         "lines": [
           "Water Spout + Assurance or Explosion",
-          "Vs. Golem or Toxicroak: Use Assurance.",
-          "Vs. Ludicolo or Aerodactyl: Use Explosion, then Hyper Voice + Earthquake.",
-          "Vs. Swampert: Use Explosion, then Eruption + Hyper Voice.",
+          {"condition": "Vs. Golem or Toxicroak", "action": "Use Assurance.", "opening": [["Golem"], ["Toxicroak"]]},
+          {"condition": "Vs. Ludicolo or Aerodactyl", "action": "Use Explosion, then Hyper Voice + Earthquake.", "opening": [["Ludicolo"], ["Aerodactyl"]]},
+          {"condition": "Vs. Swampert", "action": "Use Explosion, then Eruption + Hyper Voice.", "opening": [["Swampert"]]},
           "[Heal if Weezing fainted.]"
         ]
       },
@@ -124,9 +124,10 @@
         "leads": ["Blastoise", "Togekiss"],
         "lines": [
           "Water Spout + Hyper Voice",
-          "Vs. Jolteon: Water Spout + Helping Hand.",
-          "Vs. Lanturn: X Special on Togekiss + Hyper Voice."
-        ]
+          {"condition": "Vs. Jolteon", "action": "Water Spout + Helping Hand.", "opening": [["Jolteon"]]},
+          {"condition": "Vs. Lanturn", "action": "X Special on Togekiss + Hyper Voice.", "opening": [["Lanturn"]]}
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Veilstone",
@@ -134,10 +135,11 @@
         "leads": ["Typhlosion", "Togekiss"],
         "lines": [
           "Eruption + Helping Hand",
-          "Vs. Infernape: X Special on Togekiss + Hyper Voice, then Eruption.",
-          "Vs. Mienshao: Incinerate + Hyper Voice.",
+          {"condition": "Vs. Infernape", "action": "X Special on Togekiss + Hyper Voice, then Eruption.", "opening": [["Infernape"]]},
+          {"condition": "Vs. Mienshao", "action": "Incinerate + Hyper Voice.", "opening": [["Mienshao"]]},
           "[Heal if Typhlosion took damage.]"
-        ]
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Eterna",
@@ -145,8 +147,8 @@
         "leads": ["Typhlosion", "Togekiss"],
         "lines": [
           "Eruption + Hyper Voice",
-          "Vs. Ninetales: On turn 2, use Eruption and switch Togekiss to Weezing for Assurance.",
-          "Vs. Whimsicott: Open with Eruption and switch Togekiss to Weezing. Then use Eruption + Incinerate."
+          {"condition": "Vs. Ninetales", "action": "On turn 2, use Eruption and switch Togekiss to Weezing for Assurance.", "opening": [["Ninetales"]]},
+          {"condition": "Vs. Whimsicott", "action": "Open with Eruption and switch Togekiss to Weezing. Then use Eruption + Incinerate.", "opening": [["Whimsicott"]]}
         ]
       },
       {
@@ -155,7 +157,7 @@
         "leads": ["Blastoise", "Weezing"],
         "lines": [
           "Water Spout + Assurance on Cradily",
-          "Vs. Probopass: Water Spout and switch Weezing to Vanilluxe, then Water Spout + Blizzard.",
+          {"condition": "Vs. Probopass", "action": "Water Spout and switch Weezing to Vanilluxe, then Water Spout + Blizzard.", "opening": [["Probopass"]]},
           "[Heal if Weezing fainted.]"
         ]
       },
@@ -175,8 +177,9 @@
         "leads": ["Togekiss", "Garchomp"],
         "lines": [
           "Hyper Voice + Earthquake",
-          "Vs. Granbull lead: Hyper Voice + X Special on Togekiss. Use Earthquake from turn 2."
-        ]
+          {"condition": "Vs. Granbull lead", "action": "Hyper Voice + X Special on Togekiss. Use Earthquake from turn 2.", "opening": [["Granbull"]]}
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Goldenrod",
@@ -184,7 +187,7 @@
         "leads": ["Garchomp", "Togekiss"],
         "lines": [
           "Earthquake + Hyper Voice",
-          "If Garchomp faints: Bring in Typhlosion.",
+          {"condition": "If Garchomp faints", "action": "Bring in Typhlosion."},
           "[Heal after this fight.]"
         ],
         "before": ["Put Garchomp first and Togekiss second."]
@@ -195,8 +198,9 @@
         "leads": ["Typhlosion", "Weezing"],
         "lines": [
           "Eruption + Assurance",
-          "Vs. Metagross: Eruption + X Special on Typhlosion. Start Assurance on turn 2."
-        ]
+          {"condition": "Vs. Metagross", "action": "Eruption + X Special on Typhlosion. Start Assurance on turn 2.", "opening": [["Metagross"]]}
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Violet",
@@ -204,9 +208,10 @@
         "leads": ["Blastoise", "Vanilluxe"],
         "lines": [
           "Water Spout + Blizzard",
-          "Vs. Pidgeot: X Speed on Vanilluxe + Blizzard, then Water Spout + Blizzard.",
-          "Vs. Zapdos: Water Spout + Ice Beam on either target."
-        ]
+          {"condition": "Vs. Pidgeot", "action": "X Speed on Vanilluxe + Blizzard, then Water Spout + Blizzard.", "opening": [["Pidgeot"]]},
+          {"condition": "Vs. Zapdos", "action": "Water Spout + Ice Beam on either target.", "opening": [["Zapdos"]]}
+        ],
+        "consumables": ["X Speed"]
       },
       {
         "name": "Azalea",
@@ -214,10 +219,11 @@
         "leads": ["Typhlosion", "Garchomp"],
         "lines": [
           "Eruption + Dragon Claw",
-          "Vs. Scyther: Eruption + Incinerate.",
-          "Vs. Ledian: Eruption and switch Garchomp to Blastoise for Water Spout.",
-          "Vs. Beedrill: Eruption + Earthquake. Keep using Earthquake alongside Togekiss’s Flamethrower, then X Attack on Garchomp."
-        ]
+          {"condition": "Vs. Scyther", "action": "Eruption + Incinerate.", "opening": [["Scyther"]]},
+          {"condition": "Vs. Ledian", "action": "Eruption and switch Garchomp to Blastoise for Water Spout.", "opening": [["Ledian"]]},
+          {"condition": "Vs. Beedrill", "action": "Eruption + Earthquake. Keep using Earthquake alongside Togekiss’s Flamethrower, then X Attack on Garchomp.", "opening": [["Beedrill"]]}
+        ],
+        "consumables": ["X Attack"]
       },
       {
         "name": "Blackthorn",
@@ -226,7 +232,7 @@
         "lines": [
           "Water Spout + Explosion",
           "Then use Hyper Voice + Blizzard.",
-          "Vs. Blastoise: Open with Fake Out on Blastoise instead of Water Spout.",
+          {"condition": "Vs. Blastoise", "action": "Open with Fake Out on Blastoise instead of Water Spout.", "opening": [["Blastoise"]]},
           "[Heal after this fight.]"
         ]
       },
@@ -236,10 +242,10 @@
         "leads": ["Weezing", "Garchomp"],
         "lines": [
           "Explosion + see matchup",
-          "Vs. Articuno or Walrein: Target it with Dragon Claw, then use Eruption + Hyper Voice.",
-          "Vs. Froslass: Use Sunny Day, then Eruption + Water Spout.",
-          "Vs. Glalie: Switch Garchomp to Blastoise. Follow with Eruption + Earthquake, then Hyper Voice + Earthquake.",
-          "Vs. Mamoswine: Target it with Dragon Claw, then Water Spout + Eruption.",
+          {"condition": "Vs. Articuno or Walrein", "action": "Target it with Dragon Claw, then use Eruption + Hyper Voice.", "opening": [["Articuno"], ["Walrein"]]},
+          {"condition": "Vs. Froslass", "action": "Use Sunny Day, then Eruption + Water Spout.", "opening": [["Froslass"]]},
+          {"condition": "Vs. Glalie", "action": "Switch Garchomp to Blastoise. Follow with Eruption + Earthquake, then Hyper Voice + Earthquake.", "opening": [["Glalie"]]},
+          {"condition": "Vs. Mamoswine", "action": "Target it with Dragon Claw, then Water Spout + Eruption.", "opening": [["Mamoswine"]]},
           "[Heal before Unova.]"
         ]
       },
@@ -261,7 +267,7 @@
         "leads": ["Typhlosion", "Togekiss"],
         "lines": [
           "Eruption + Hyper Voice",
-          "Vs. Floatzel: Keep using Hyper Voice and switch Typhlosion to Vanilluxe. Both use Hyper Voice next."
+          {"condition": "Vs. Floatzel", "action": "Keep using Hyper Voice and switch Typhlosion to Vanilluxe. Both use Hyper Voice next.", "opening": [["Floatzel"]]}
         ]
       },
       {
@@ -271,7 +277,7 @@
         "lines": [
           "Water Spout + Explosion",
           "Then use Eruption + Hyper Voice.",
-          "Vs. Galvantula or Emolga: Fake Out on that target + Explosion, then Swift + Hyper Voice.",
+          {"condition": "Vs. Galvantula or Emolga", "action": "Fake Out on that target + Explosion, then Swift + Hyper Voice.", "opening": [["Galvantula"], ["Emolga"]]},
           "[Heal after this fight.]"
         ]
       },
@@ -281,8 +287,9 @@
         "leads": ["Blastoise", "Vanilluxe"],
         "lines": [
           "Water Spout + Blizzard",
-          "Vs. Unfezant: On turn 2, use Water Spout + X Special on Blastoise."
-        ]
+          {"condition": "Vs. Unfezant", "action": "On turn 2, use Water Spout + X Special on Blastoise.", "opening": [["Unfezant"]]}
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Opelucid",
@@ -290,9 +297,9 @@
         "leads": ["Typhlosion", "Vanilluxe"],
         "lines": [
           "Eruption + Blizzard",
-          "If Emboar KOs Vanilluxe: Send Blastoise for Blizzard.",
-          "If Lapras KOs Typhlosion: Send Garchomp for Earthquake.",
-          "If Samurott KOs Typhlosion: Send Togekiss for Hyper Voice.",
+          {"condition": "If Emboar KOs Vanilluxe", "action": "Send Blastoise for Blizzard."},
+          {"condition": "If Lapras KOs Typhlosion", "action": "Send Garchomp for Earthquake."},
+          {"condition": "If Samurott KOs Typhlosion", "action": "Send Togekiss for Hyper Voice."},
           "[Heal if needed.]"
         ]
       },
@@ -302,8 +309,8 @@
         "leads": ["Blastoise", "Weezing"],
         "lines": [
           "Water Spout + Rain Dance",
-          "Vs. Sableye: Use Explosion, then pair Hyper Voice with Eruption, Blizzard or Earthquake.",
-          "Vs. Torterra: Weezing uses Assurance.",
+          {"condition": "Vs. Sableye", "action": "Use Explosion, then pair Hyper Voice with Eruption, Blizzard or Earthquake.", "opening": [["Sableye"]]},
+          {"condition": "Vs. Torterra", "action": "Weezing uses Assurance.", "opening": [["Torterra"]]},
           "[Heal if needed.]"
         ]
       },
@@ -314,7 +321,7 @@
         "lines": [
           "Water Spout + Explosion",
           "Then use Eruption + Hyper Voice.",
-          "Vs. Stantler: Follow with Hyper Voice + Earthquake instead."
+          {"condition": "Vs. Stantler", "action": "Follow with Hyper Voice + Earthquake instead.", "opening": [["Stantler"]]}
         ]
       }
     ]
@@ -361,7 +368,7 @@
         "leads": ["Aerodactyl", "Vanilluxe"],
         "lines": [
           "Rock Slide + Blizzard",
-          "Vs. Pelipper or Altaria lead: Use Icy Wind instead of Blizzard.",
+          {"condition": "Vs. Pelipper or Altaria lead", "action": "Use Icy Wind instead of Blizzard.", "opening": [["Pelipper"], ["Altaria"]]},
           "[Heal before Kanto.]"
         ]
       },
@@ -378,7 +385,7 @@
         "lines": [
           "Switch to Vanilluxe + Water Spout",
           "Replace the first lead with Vanilluxe to clear sun.",
-          "Vs. Blissey: Switch both slots to Aerodactyl + Excadrill."
+          {"condition": "Vs. Blissey", "action": "Switch both slots to Aerodactyl + Excadrill.", "opening": [["Blissey"]]}
         ]
       },
       {
@@ -399,7 +406,7 @@
         "leads": ["Aerodactyl", "Typhlosion"],
         "lines": [
           "Rock Slide + Eruption",
-          "If Red Card brings in Excadrill: Use Rock Slide to spare Typhlosion.",
+          {"condition": "If Red Card brings in Excadrill", "action": "Use Rock Slide to spare Typhlosion."},
           "[Heal before Sinnoh.]"
         ]
       },
@@ -424,7 +431,7 @@
         "leads": ["Aerodactyl", "Excadrill"],
         "lines": [
           "Rock Slide + Earthquake",
-          "Vs. Excadrill: Replace your Excadrill with Vanilluxe. Bring in Blastoise if Aerodactyl faints."
+          {"condition": "Vs. Excadrill", "action": "Replace your Excadrill with Vanilluxe. Bring in Blastoise if Aerodactyl faints.", "opening": [["Excadrill"]]}
         ]
       },
       {
@@ -433,7 +440,7 @@
         "leads": ["Togekiss", "Blastoise"],
         "lines": [
           "Hyper Voice + Water Spout",
-          "Vs. Lanturn lead: Replace Blastoise with Vanilluxe. Let it faint, then send Excadrill.",
+          {"condition": "Vs. Lanturn lead", "action": "Replace Blastoise with Vanilluxe. Let it faint, then send Excadrill.", "opening": [["Lanturn"]]},
           "[Heal before Unova.]"
         ]
       },
@@ -449,8 +456,8 @@
         "leads": ["Aerodactyl", "Blastoise"],
         "lines": [
           "Rock Slide + Water Spout",
-          "Vs. double Intimidate: Replace Aerodactyl with Excadrill, then switch back.",
-          "Vs. Typhlosion: Aerodactyl uses Rain Dance, then Rock Slide."
+          {"condition": "Vs. double Intimidate", "action": "Replace Aerodactyl with Excadrill, then switch back."},
+          {"condition": "Vs. Typhlosion", "action": "Aerodactyl uses Rain Dance, then Rock Slide.", "opening": [["Typhlosion"]]}
         ]
       },
       {
@@ -465,7 +472,7 @@
         "leads": ["Togekiss", "Excadrill"],
         "lines": [
           "Hyper Voice + Earthquake",
-          "If double Intimidate or rain: Switch Excadrill to Vanilluxe, then back to Excadrill."
+          {"condition": "If double Intimidate or rain", "action": "Switch Excadrill to Vanilluxe, then back to Excadrill."}
         ]
       },
       {
@@ -507,7 +514,7 @@
         "leads": ["Togekiss", "Typhlosion"],
         "lines": [
           "Hyper Voice + Eruption",
-          "Vs. Blissey: Replace both leads with Aerodactyl + Excadrill."
+          {"condition": "Vs. Blissey", "action": "Replace both leads with Aerodactyl + Excadrill.", "opening": [["Blissey"]]}
         ]
       },
       {
@@ -516,7 +523,7 @@
         "leads": ["Aerodactyl", "Typhlosion"],
         "lines": [
           "Rock Slide + Eruption",
-          "If sand is active: Switch Aerodactyl to Vanilluxe."
+          {"condition": "If sand is active", "action": "Switch Aerodactyl to Vanilluxe."}
         ]
       },
       {
@@ -525,7 +532,7 @@
         "leads": ["Aerodactyl", "Vanilluxe"],
         "lines": [
           "Rock Slide + Blizzard",
-          "If rain is active: Use Icy Wind instead of Blizzard.",
+          {"condition": "If rain is active", "action": "Use Icy Wind instead of Blizzard."},
           "[Use secondary moves for the rest of Johto.]"
         ]
       },
@@ -544,7 +551,7 @@
         "leads": ["Togekiss", "Excadrill"],
         "lines": [
           "Air Cutter + Earthquake",
-          "Vs. Granbull with double Intimidate: Switch Excadrill to Vanilluxe, then back to Excadrill."
+          {"condition": "Vs. Granbull with double Intimidate", "action": "Switch Excadrill to Vanilluxe, then back to Excadrill."}
         ]
       },
       {
@@ -553,7 +560,7 @@
         "leads": ["Togekiss", "Typhlosion"],
         "lines": [
           "Hyper Voice + Incinerate",
-          "If Typhlosion faints: Bring in Excadrill."
+          {"condition": "If Typhlosion faints", "action": "Bring in Excadrill."}
         ]
       }
     ]
@@ -576,8 +583,8 @@
         "leads": ["Aerodactyl", "Excadrill"],
         "lines": [
           "Rock Slide + Earthquake",
-          "If Excadrill faints: Bring in Blastoise.",
-          "If Aerodactyl faints: Bring in Typhlosion."
+          {"condition": "If Excadrill faints", "action": "Bring in Blastoise."},
+          {"condition": "If Aerodactyl faints", "action": "Bring in Typhlosion."}
         ],
         "optional": true
       },
@@ -587,9 +594,10 @@
         "leads": ["Meloetta", "Blastoise"],
         "lines": [
           "Helping Hand + Water Spout",
-          "Vs. Torkoal + Houndoom: Hyper Voice + Water Spout.",
-          "Vs. Lv. 85 Arcanine: Boost Blastoise with X Special first, then Hyper Voice + Water Spout."
+          {"condition": "Vs. Torkoal + Houndoom", "action": "Hyper Voice + Water Spout.", "opening": [["Torkoal", "Houndoom"]]},
+          {"condition": "Vs. Lv. 85 Arcanine", "action": "Boost Blastoise with X Special first, then Hyper Voice + Water Spout.", "opening": [[{"name": "Arcanine", "level": 85}]]}
         ],
+        "consumables": ["X Special"],
         "before": ["Meloetta starts with Choice Scarf."]
       },
       {
@@ -604,8 +612,9 @@
         "leads": ["Meloetta", "Typhlosion"],
         "lines": [
           "Hyper Voice + Eruption",
-          "Vs. Electrode: X Speed on Typhlosion + Eruption."
-        ]
+          {"condition": "Vs. Electrode", "action": "X Speed on Typhlosion + Eruption.", "opening": [["Electrode"]]}
+        ],
+        "consumables": ["X Speed"]
       },
       {
         "name": "Rustboro",
@@ -613,8 +622,9 @@
         "leads": ["Aerodactyl", "Excadrill"],
         "lines": [
           "Rock Slide + Earthquake",
-          "Vs. Tyranitar with Probopass or Relicanth: X Speed on Excadrill + Earthquake."
-        ]
+          {"condition": "Vs. Tyranitar with Probopass or Relicanth", "action": "X Speed on Excadrill + Earthquake.", "opening": [["Tyranitar", "Probopass"], ["Tyranitar", "Relicanth"]]}
+        ],
+        "consumables": ["X Speed"]
       },
       {
         "name": "Fortree",
@@ -622,11 +632,12 @@
         "leads": ["Aerodactyl", "Vanilluxe"],
         "lines": [
           "Rock Slide + Blizzard",
-          "Vs. Altaria: X Accuracy + Blizzard.",
-          "Vs. Pelipper: Keep using Rock Slide. Pair it with Icy Wind, then X Attack and X Accuracy on Aerodactyl.",
-          "Vs. Masquerain + Gyarados: X Special + Blizzard, then X Accuracy + Blizzard.",
+          {"condition": "Vs. Altaria", "action": "X Accuracy + Blizzard.", "opening": [["Altaria"]]},
+          {"condition": "Vs. Pelipper", "action": "Keep using Rock Slide. Pair it with Icy Wind, then X Attack and X Accuracy on Aerodactyl.", "opening": [["Pelipper"]]},
+          {"condition": "Vs. Masquerain + Gyarados", "action": "X Special + Blizzard, then X Accuracy + Blizzard.", "opening": [["Masquerain", "Gyarados"]]},
           "[Heal before Kanto if skipping Sootopolis.]"
-        ]
+        ],
+        "consumables": ["X Special", "X Attack", "X Accuracy"]
       },
       {
         "name": "Sootopolis",
@@ -634,13 +645,16 @@
         "leads": ["Aerodactyl or Typhlosion", "Meloetta"],
         "lines": [
           "X Special + Hyper Voice",
-          "Vs. Lapras or Vaporeon: Use Foresight + Hyper Voice on turn 2.",
-          "If rain is active: Send Vanilluxe when the first lead faints.",
-          "Vs. Corsola on turn 2: Boost Meloetta again or use Typhlosion’s Helping Hand.",
+          {"condition": "Vs. Lapras or Vaporeon", "action": "Use Foresight + Hyper Voice on turn 2.", "opening": [["Lapras"], ["Vaporeon"]]},
+          {"condition": "If rain is active", "action": "Send Vanilluxe when the first lead faints."},
+          {"condition": "Vs. Corsola on turn 2", "action": "Boost Meloetta again or use Typhlosion’s Helping Hand.", "turn2": "Corsola"},
           "[Restore Meloetta’s Choice Scarf and heal before Kanto.]"
         ],
+        "consumables": ["X Special"],
         "before": ["Meloetta needs Choice Specs. The other lead needs Foresight."],
-        "optional": true
+        "optional": true,
+        "before_items": {"Meloetta": "Choice Specs"},
+        "after_items": {"Meloetta": "Choice Scarf"}
       },
       {
         "name": "Vermilion",
@@ -648,8 +662,9 @@
         "leads": ["Meloetta", "Typhlosion"],
         "lines": [
           "Hyper Voice + Incinerate",
-          "If rain or Electrode: Hyper Voice + X Special."
+          {"condition": "If rain or Electrode", "action": "Hyper Voice + X Special.", "opening": [["Electrode"]]}
         ],
+        "consumables": ["X Special"],
         "before": ["Keep Choice Scarf on Meloetta throughout Kanto."]
       },
       {
@@ -658,8 +673,9 @@
         "leads": ["Aerodactyl", "Blastoise"],
         "lines": [
           "Switch to Vanilluxe + Water Spout",
-          "Vs. Torkoal + Moltres: Keep Aerodactyl. Use X Special + Water Spout, then Rock Slide + X Attack."
-        ]
+          {"condition": "Vs. Torkoal + Moltres", "action": "Keep Aerodactyl. Use X Special + Water Spout, then Rock Slide + X Attack.", "opening": [["Torkoal", "Moltres"]]}
+        ],
+        "consumables": ["X Special", "X Attack"]
       },
       {
         "name": "Pewter",
@@ -680,8 +696,9 @@
         "leads": ["Aerodactyl", "Typhlosion"],
         "lines": [
           "X Special + Eruption",
-          "Vs. Dragonite + Whimsicott: Let Aerodactyl faint, then send Vanilluxe."
-        ]
+          {"condition": "Vs. Dragonite + Whimsicott", "action": "Let Aerodactyl faint, then send Vanilluxe.", "opening": [["Dragonite", "Whimsicott"]]}
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Fuchsia",
@@ -689,10 +706,11 @@
         "leads": ["Aerodactyl", "Typhlosion"],
         "lines": [
           "Rock Slide + Eruption",
-          "If Red Card brings in Meloetta against Gengar: Shadow Ball or Psychic on Gengar + Eruption.",
-          "If Red Card brings in Excadrill: Use Rock Slide.",
+          {"condition": "If Red Card brings in Meloetta against Gengar", "action": "Shadow Ball or Psychic on Gengar + Eruption."},
+          {"condition": "If Red Card brings in Excadrill", "action": "Use Rock Slide."},
           "[Heal and give Meloetta Choice Specs for the rest of the run.]"
-        ]
+        ],
+        "after_items": {"Meloetta": "Choice Specs"}
       },
       {
         "name": "Pastoria",
@@ -700,9 +718,10 @@
         "leads": ["Aerodactyl", "Meloetta"],
         "lines": [
           "X Special on Meloetta + Hyper Voice",
-          "Vs. Sharpedo: Start with Rock Slide + Hyper Voice. Use X Special on Meloetta on turn 2.",
-          "If rain is active: Replace a fainted Aerodactyl with Vanilluxe."
+          {"condition": "Vs. Sharpedo", "action": "Start with Rock Slide + Hyper Voice. Use X Special on Meloetta on turn 2.", "opening": [["Sharpedo"]]},
+          {"condition": "If rain is active", "action": "Replace a fainted Aerodactyl with Vanilluxe."}
         ],
+        "consumables": ["X Special"],
         "before": ["Meloetta holds Choice Specs from here on."]
       },
       {
@@ -726,8 +745,8 @@
         "leads": ["Aerodactyl", "Excadrill"],
         "lines": [
           "Rock Slide + Earthquake",
-          "Vs. Tyranitar + Excadrill: Protect + Earthquake. Your Excadrill needs high defenses to avoid drawing Earthquake.",
-          "Vs. Tyranitar + Probopass: Expect four turns against the Salamence team."
+          {"condition": "Vs. Tyranitar + Excadrill", "action": "Protect + Earthquake. Your Excadrill needs high defenses to avoid drawing Earthquake.", "opening": [["Tyranitar", "Excadrill"]]},
+          {"condition": "Vs. Tyranitar + Probopass", "action": "Expect four turns against the Salamence team.", "opening": [["Tyranitar", "Probopass"]]}
         ]
       },
       {
@@ -736,9 +755,10 @@
         "leads": ["Meloetta", "Blastoise"],
         "lines": [
           "Hyper Voice + Water Spout",
-          "Vs. Lanturn: Hyper Voice + X Special.",
+          {"condition": "Vs. Lanturn", "action": "Hyper Voice + X Special.", "opening": [["Lanturn"]]},
           "[Heal before Unova.]"
-        ]
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Castelia",
@@ -752,10 +772,11 @@
         "leads": ["Vanilluxe", "Blastoise"],
         "lines": [
           "Blizzard + Water Spout",
-          "If sand is active: X Speed on Blastoise + Water Spout. Follow with Icy Wind.",
-          "Vs. Sableye or turn 2 Seismitoad: Boost Vanilluxe with X Special while it uses Blizzard.",
+          {"condition": "If sand is active", "action": "X Speed on Blastoise + Water Spout. Follow with Icy Wind."},
+          {"condition": "Vs. Sableye or turn 2 Seismitoad", "action": "Boost Vanilluxe with X Special while it uses Blizzard.", "opening": [["Sableye"]], "turn2": "Seismitoad"},
           "[Use Leppa Berries to refill Water Spout and Blizzard.]"
         ],
+        "consumables": ["X Special", "X Speed", "Leppa Berry"],
         "optional": true
       },
       {
@@ -764,8 +785,9 @@
         "leads": ["Meloetta", "Blastoise"],
         "lines": [
           "Helping Hand + Water Spout",
-          "Vs. Ninetales + Typhlosion: X Special on Blastoise + Water Spout."
-        ]
+          {"condition": "Vs. Ninetales + Typhlosion", "action": "X Special on Blastoise + Water Spout.", "opening": [["Ninetales", "Typhlosion"]]}
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Striaton Grass",
@@ -800,9 +822,10 @@
         "leads": ["Blastoise", "Vanilluxe"],
         "lines": [
           "Blizzard + Icy Wind",
-          "If neither Whimsicott nor Skarmory leads: Blizzard + X Special.",
+          {"condition": "If neither Whimsicott nor Skarmory leads", "action": "Blizzard + X Special."},
           "Use two Blizzards if PP permits. After Driftveil and a PP refill, Water Spout + Blizzard also works."
-        ]
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Nimbasa",
@@ -811,9 +834,10 @@
         "lines": [
           "Hyper Voice + Incinerate",
           "Use Eruption instead when available.",
-          "Vs. Ampharos + Milotic: Hyper Voice + X Special.",
+          {"condition": "Vs. Ampharos + Milotic", "action": "Hyper Voice + X Special.", "opening": [["Ampharos", "Milotic"]]},
           "[Heal before Johto.]"
-        ]
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Goldenrod",
@@ -821,7 +845,7 @@
         "leads": ["Meloetta", "Typhlosion"],
         "lines": [
           "Hyper Voice + Eruption",
-          "Vs. Minccino + Miltank: Switch both leads to Aerodactyl + Excadrill."
+          {"condition": "Vs. Minccino + Miltank", "action": "Switch both leads to Aerodactyl + Excadrill.", "opening": [["Minccino", "Miltank"]]}
         ]
       },
       {
@@ -830,8 +854,8 @@
         "leads": ["Aerodactyl", "Typhlosion"],
         "lines": [
           "Rock Slide + Incinerate",
-          "Vs. Yanmega + Butterfree: Rock Slide + Eruption.",
-          "Vs. Beedrill + Forretress: Switch to Aerodactyl + Excadrill."
+          {"condition": "Vs. Yanmega + Butterfree", "action": "Rock Slide + Eruption.", "opening": [["Yanmega", "Butterfree"]]},
+          {"condition": "Vs. Beedrill + Forretress", "action": "Switch to Aerodactyl + Excadrill.", "opening": [["Beedrill", "Forretress"]]}
         ]
       },
       {
@@ -840,8 +864,9 @@
         "leads": ["Blastoise", "Vanilluxe"],
         "lines": [
           "Water Spout + Blizzard",
-          "Vs. Pelipper + Zapdos: Boost Blastoise with X Special while it uses Water Spout."
-        ]
+          {"condition": "Vs. Pelipper + Zapdos", "action": "Boost Blastoise with X Special while it uses Water Spout.", "opening": [["Pelipper", "Zapdos"]]}
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Mahogany",
@@ -858,10 +883,11 @@
         "leads": ["Meloetta", "Typhlosion"],
         "lines": [
           "Hyper Voice + X Special",
-          "Vs. Machamp + Hitmontop with Lv. 71 Donphan: Follow with Hyper Voice + Eruption.",
-          "If neither Donphan nor Rhyperior is out: Helping Hand is an option after the first turn.",
+          {"condition": "Vs. Machamp + Hitmontop with Lv. 71 Donphan", "action": "Follow with Hyper Voice + Eruption."},
+          {"condition": "If neither Donphan nor Rhyperior is out", "action": "Helping Hand is an option after the first turn."},
           "[Heal before the optional final gyms.]"
-        ]
+        ],
+        "consumables": ["X Special"]
       },
       {
         "name": "Olivine",
@@ -869,8 +895,9 @@
         "leads": ["Blastoise", "Typhlosion"],
         "lines": [
           "Water Spout + Eruption",
-          "Vs. Rapidash: Use X Special on Blastoise."
+          {"condition": "Vs. Rapidash", "action": "Use X Special on Blastoise.", "opening": [["Rapidash"]]}
         ],
+        "consumables": ["X Special"],
         "before": ["Heal before the extra gyms."],
         "optional": true
       },
@@ -882,6 +909,7 @@
           "X Special + Hyper Voice",
           "Let Aerodactyl faint, then send Vanilluxe."
         ],
+        "consumables": ["X Special"],
         "optional": true
       }
     ]

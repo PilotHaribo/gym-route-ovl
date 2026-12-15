@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.5.0-beta.2
+gym-route-ovl     /     1.5.0-beta.3
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -112,6 +112,11 @@ DURING A RUN
   The included item lists come from the guides' linked teams.
   Starry Dance   https://pokepast.es/982e0a5290d40564
   Prehistoric 5  https://pokepast.es/61837e2f18d99656
+• Check off Consumables as you pack. Hover an item to see which gyms
+  mention it, including conditional plays. Quantities depend on the run.
+  Routes with no listed supplies omit the checklist. Hover Swaps for
+  held-item changes. Each panel keeps checks separately for each route.
+  Reset clears only that list. Closing the app clears all checks.
 • Teleporting to heal at a harbour outside the next two cities leaves
   progress alone. For example, after Cianwood on Starry Dance, Olivine
   and Vermilion are ignored. Saffron or Celadon advances the route.
@@ -134,7 +139,8 @@ DURING A RUN
   conditions, warnings and previews. Change opacity from the menu.
 • Use Left and Right for navigation and J to open Jump. Tab through controls.
   Space and Enter activate a focused button. Space on the panel folds it.
-  Show notes expands a folded fight with details. Stars are guide markers.
+  Show notes expands a folded fight with details. ★ marks optional gyms
+  and original guide stars. Hover the banner to confirm an optional gym.
   On Windows try Ctrl+Alt+Left, Ctrl+Alt+Right and Ctrl+Alt+Space from the
   game. The menu shows which shortcuts were available to register. Avoid
   conflicting display or game bindings. Restart returns to Starting items.

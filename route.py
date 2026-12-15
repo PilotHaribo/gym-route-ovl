@@ -1,5 +1,6 @@
 """Small, read-only client for Delibird's published gym route."""
 import json
+import leadscan
 import re
 import time
 import tempfile
@@ -12,7 +13,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "1.5.0-beta.2"
+VERSION = "1.5.0-beta.3"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"
 URL = "https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub"
@@ -134,6 +135,42 @@ GYM_REGIONS = {name: region for region, names in {
 }.items() for name in names.split()}
 
 
+SUPPLIES = {
+    "X Special":r"X[ .-]?(?:Special|Sp\.?\s*Atk|SpA)",
+    "X Attack":r"X[ .-]?(?:Attack|Atk)",
+    "X Speed":r"X[ .-]?Speed",
+    "X Accuracy":r"X[ .-]?Accuracy",
+    "Leppa Berry":r"Leppa(?: Berr(?:y|ies))?",
+    "Potion":r"Potions?",
+    "Ice Heal":r"Ice Heal",
+    "Paralyze Heal":r"Paraly[sz]e Heal",
+}
+
+
+def mentioned_supplies(lines):
+    text="\n".join(lines)
+    return [name for name,pattern in SUPPLIES.items() if re.search(r"\b"+pattern+r"\b",text,re.I)]
+
+
+def checklist(stops):
+    return {name:[s["name"] for s in stops if name in s["consumables"]]
+            for name in SUPPLIES if any(name in s["consumables"] for s in stops)}
+
+
+def read_instructions(raw,mode):
+    entries=raw.get("lines")
+    if not isinstance(entries,list) or not 1<=len(entries)<=60:
+        raise ValueError("Invalid instructions")
+    lines,solves=[],[]
+    for i,entry in enumerate(entries):
+        if isinstance(entry,dict) and mode!="Default":
+            solve=leadscan.read_solve(i,entry)
+            solves.append(solve)
+            entry=solve.text()
+        lines.append(string(entry))
+    return lines,tuple(solves)
+
+
 def checked_stops(stops, mode, team=()):
     if not isinstance(stops, list) or not 15 <= len(stops) <= len(LEADERS):
         raise ValueError("Unexpected route length")
@@ -148,7 +185,7 @@ def checked_stops(stops, mode, team=()):
             raise ValueError("Unknown, misplaced or repeated gym")
         seen.add(name)
         note = string(raw.get("note", ""), 160, empty=True)
-        lines = strings(raw.get("lines"))
+        lines,solves = read_instructions(raw,mode)
         if not lines or any(type(raw.get(k, False)) is not bool for k in ("star", "optional")):
             raise ValueError("Invalid instructions or flags")
         leads = strings(raw.get("leads"), 2)
@@ -165,6 +202,28 @@ def checked_stops(stops, mode, team=()):
                 raise ValueError("Review opening moves and lead colors")
         stop = dict(name=name, region=region, note=note, star=raw.get("star",False),
                     before=strings(raw.get("before",[])), leads=leads, lines=lines)
+        if solves:
+            stop["solves"]=solves
+        # Rebuild metadata on every live import, including legacy saved routes.
+        if mode=="Default" or "consumables" not in raw:
+            supplies=mentioned_supplies(stop["before"]+lines)
+        else:
+            supplies=strings(raw["consumables"],len(SUPPLIES))
+            if not set(supplies)<=SUPPLIES.keys():
+                raise ValueError("Unknown consumable")
+        stop["consumables"]=supplies
+        for key,texts in (("before_items",stop["before"]),("after_items",lines)):
+            if mode=="Default":
+                changes={m[1]:m[2] for line in texts if
+                         (m:=re.fullmatch(r"(\w+) to (Choice \w+|Life Orb|Wide Lens|Covert Cloak)",line))}
+            else:
+                changes=raw.get(key,{})
+                if not isinstance(changes,dict) or not set(changes)<=set(team):
+                    raise ValueError("Invalid held item changes")
+                for item in changes.values():
+                    string(item,40)
+            if changes:
+                stop[key]=dict(changes)
         if raw.get("optional") or re.match(r"optional\b", note, re.I):
             stop["optional"] = True
         result.append(stop)
@@ -309,6 +368,12 @@ def load_guides(notices=None):
             stops = checked_stops(g["stops"],mode,team)
             if mode == LUCKY and [s["name"] for s in stops[:2]] != ["Mossdeep","Lavaridge"]:
                 raise ValueError("Invalid optional opener")
+            if mode==LUCKY and any("after_items" in s for s in stops):
+                held=dict(items)
+                for stop in stops:
+                    held.update(stop.get("before_items",{}))
+                    stop["meloetta_item"]=held["Meloetta"]
+                    held.update(stop.get("after_items",{}))
             guides[mode] = dict(g, items=dict(items), stops=stops)
         except (ValueError,TypeError,KeyError,IndexError):
             if notices is not None:
@@ -317,6 +382,8 @@ def load_guides(notices=None):
 
 def meloetta_item(stop):
     """Resolve the item from the destination, even after a jump or OCR skip."""
+    if "meloetta_item" in stop:
+        return stop["meloetta_item"]
     if stop["region"] == "Kanto" or (stop["region"] == "Hoenn" and stop["name"] != "Sootopolis"):
         return "Choice Scarf"
     return "Choice Specs"
