@@ -4,11 +4,11 @@ An always-on-top gym rerun companion for PokeMMO. Follow one route or run two si
 
 ![Independent Starry Dance and Prehistoric 5 runs](docs/two-columns.png)
 
-**1.5.0-beta.3** · Two columns is a standard feature. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
+**1.5.0-beta.4** · Two columns is a standard feature. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
 
 ## Get started
 
-[Download the beta](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v1.5.0-beta.3) or [run the source](#run-from-source) from `experiment/lead-ocr`. The [stable download](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) predates opponent detection.
+[Download the beta](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v1.5.0-beta.4) or [run the source](#run-from-source) from `experiment/lead-ocr`. See the [in-game test checklist](docs/in-game-checklist.md) for what to verify before merging. The [stable download](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) predates opponent detection.
 
 - **Windows 10 or 11, x64** — Extract the full Windows ZIP and double-click `gym-route-ovl.cmd`. The portable build includes Python and the OCR engine.
 - **Linux, experimental** — Extract the Linux ZIP and run `sh start-linux.sh` from its folder. Use Python 3.12 with venv and an X11 desktop. The first launch downloads dependencies. Wayland may restrict screen capture and overlay placement.

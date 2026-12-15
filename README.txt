@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.5.0-beta.3
+gym-route-ovl     /     1.5.0-beta.4
 A desktop companion for PokeMMO gym reruns.
 
 START

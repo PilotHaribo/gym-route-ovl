@@ -18,7 +18,7 @@ if WIN and (ROOT/"Runtime"/"PySide6").exists():
     dll_path = os.add_dll_directory(str(libs))
 from PySide6.QtCore import (Qt, QEvent, QPoint, QPointF, QRect, QTimer, QSize, QUrl,
                             QEasingCurve, QVariantAnimation, QLockFile)
-from PySide6.QtGui import (QColor, QPainter, QPolygon, QLinearGradient, QFont,
+from PySide6.QtGui import (QBrush, QColor, QPainter, QPolygon, QLinearGradient, QFont,
                            QIcon, QPixmap, QImage, QDesktopServices, QCursor, QPainterPath, QPen, QRegion)
 from PySide6.QtWidgets import (QWidget, QFrame, QVBoxLayout, QHBoxLayout, QApplication,
     QPushButton, QLabel, QScrollArea, QMenu, QSizePolicy, QProgressBar, QAbstractButton,
@@ -1647,15 +1647,20 @@ class Overlay(QWidget):
     def blend_panel(self, value):
         panel=self.moving_panel
         if panel:
-            # The left close retreats from the divider to the outside edge.
-            # Keep the surviving panel fixed while the gap opens beside it.
+            # Clip from the outer edge toward the surviving panel.
             self.effect.setOpacity(min(1.0,1.3*value))
             hidden=round((panel.width()+PANEL_GAP)*(1-value))
-            edge=self.right.x() if panel is self.left else self.width()
-            self.reveal=QRegion(0,0,edge-hidden,self.height())
-            panel.setMask(self.reveal.translated(-panel.pos()))
+            start=hidden if panel is self.left else 0
+            self.reveal=QRegion(start,0,self.width()-hidden,self.height())
             if panel is self.left:
-                self.reveal=self.reveal.united(QRegion(self.right.geometry()))
+                # A QWidget mask with a nonzero origin shifts Qt's cached
+                # opacity pixmap. Clip the fade itself to keep text in place.
+                mask=QLinearGradient(start-1,0,start,0)
+                mask.setColorAt(0,Qt.transparent)
+                mask.setColorAt(1,Qt.black)
+                self.effect.setOpacityMask(QBrush(mask))
+            else:
+                panel.setMask(self.reveal.translated(-panel.pos()))
             self.update()
 
     def finish_transition(self):

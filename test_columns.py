@@ -159,7 +159,7 @@ class ColumnTests(WindowCase):
         w.transition.pause()
         w.transition.setCurrentTime(w.transition.duration()//2)
         image=w.grab().toImage()
-        for x,visible in [(25,True),(mid-50,False),(mid+50,True),(w.width()-25,True)]:
+        for x,visible in [(25,False),(mid-50,True),(mid+50,True),(w.width()-25,True)]:
             self.assertEqual(image.pixelColor(round(x*scale),round(28*scale)).alpha()>0,visible)
         w.set_animations(False)
         self.assertIsNone(w.moving_panel)
@@ -298,12 +298,24 @@ class ColumnTests(WindowCase):
         start=self.right.mapToGlobal(QPoint(0,0))
         self.left.exit_button.click()
         w.transition.pause()
-        # Sample after the wipe has crossed the 8 px gap between columns.
+        # The outside edge moves right toward the fixed divider.
+        previous=0
         for time in (70,120,190):
             w.transition.setCurrentTime(time)
             self.assertEqual(self.right.mapToGlobal(QPoint(0,0)),start)
-            self.assertTrue(self.left.mask().contains(QPoint(4,30)))
-            self.assertFalse(self.left.mask().contains(QPoint(self.left.width()-1,30)))
+            image=w.grab().toImage()
+            scale=image.devicePixelRatio()
+            y=round(self.left.next.mapTo(w,self.left.next.rect().center()).y()*scale)
+            edge=next(x for x in range(image.width()) if image.pixelColor(x,y).alpha())
+            self.assertGreater(edge,previous)
+            self.assertAlmostEqual(edge,w.reveal.boundingRect().left()*scale,delta=2)
+            previous=edge
+            # The right end of the mint Next button must remain with the
+            # frame, even when Qt composites the fading widgets offscreen.
+            point=self.left.next.mapTo(w,QPoint(self.left.next.width()-13,12))
+            if point.x()>edge/scale+2:
+                color=image.pixelColor(round(point.x()*scale),round(point.y()*scale))
+                self.assertGreater(color.green()-color.red(),45)
         w.finish_transition()
         self.assertIs(w.left,self.right)
         self.assertEqual(w.left.mapToGlobal(QPoint(0,0)),start)

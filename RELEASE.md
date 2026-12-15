@@ -1,8 +1,12 @@
-# gym-route-ovl 1.5.0-beta.3
+# gym-route-ovl 1.5.0-beta.4
+
+This hotfix corrects the left panel’s closing animation. Its outer edge now moves right toward the divider. The right panel stays in place and keeps its run. Closing the right panel still works in the opposite direction.
+
+## Changes in 1.5.0-beta.3
 
 Starting items now includes a consumables checklist when the route names supplies. Checkmarks belong to each route and panel for the current session. Hover an item for its gyms or Swaps for held-item changes. Reset clears just that list.
 
-Optional gyms use ★ in the banner, compact title, Jump menu and previews. Original guide stars remain. Hover a banner for confirmation. Closing the left panel clears it from the divider toward the left edge while the right panel stays in place.
+Optional gyms use ★ in the banner, compact title, Jump menu and previews. Original guide stars remain. Hover a banner for confirmation.
 
 Local guides separate the displayed condition and action from opponent matching. Each opening group lists opponents required together, with an optional level per opponent. Any matching group qualifies. Only explicit turn2 entries enable follow-up recognition. Unmarked instructions stay manual. Starry Dance and legacy text still use the text importer. Held-item changes are recorded before or after their fight.
 
