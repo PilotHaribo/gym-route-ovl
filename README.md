@@ -4,17 +4,17 @@ An always-on-top gym rerun companion for PokeMMO. Follow one route or run two si
 
 ![Independent Starry Dance and Prehistoric 5 runs](docs/two-columns.png)
 
-**1.5.0-beta.4** · Two columns is a standard feature. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
+**[Download v2.0](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v2.0)** · Six routes, independent columns and local city tracking. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
 
 ## Get started
 
-[Download the beta](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v1.5.0-beta.4) or [run the source](#run-from-source) from `experiment/lead-ocr`. See the [in-game test checklist](docs/in-game-checklist.md) for what to verify before merging. The [stable download](https://github.com/PilotHaribo/gym-route-ovl/releases/latest) predates opponent detection.
+Choose your platform below or [run from source](#run-from-source). When upgrading, close the previous version and extract the ZIP into a fresh folder. Your settings and saved gyms live in `~/.gym-route-ovl`. Keep a backup of that folder if you plan to switch back.
 
 - **Windows 10 or 11, x64** — Extract the full Windows ZIP and double-click `gym-route-ovl.cmd`. The portable build includes Python and the OCR engine.
 - **Linux, experimental** — Extract the Linux ZIP and run `sh start-linux.sh` from its folder. Use Python 3.12 with venv and an X11 desktop. The first launch downloads dependencies. Wayland may restrict screen capture and overlay placement.
 
-1. Pick **Starry Dance**, **Prehistoric 5**, **6 Pillars**, or a variant under **7 Hells** from the route menu. Check the starting items and press **Start** or **Resume**.
-2. With the game in windowed or borderless mode, click **Select city label**. Include the first line and leave space for longer names. The box can include **INSIDE · CH 4**. End it above the clock and weather. If **Check label** appears, look at **Last scan** in the menu. Tracking keeps trying.
+1. Pick **Starry Dance**, **Prehistoric 5**, **6 Pillars**, **Reckless Slash**, or a variant under **7 Hells** from the route menu. Check the starting items and press **Start** or **Resume**.
+2. With the game in windowed or borderless mode, click **Select city label**. Include the first line and leave space for longer names. The box can include **CITY · CH 4** outdoors or **INSIDE · CH 4** indoors. End it above the clock and weather. If **Check label** appears, look at **Last scan** in the menu. Tracking keeps trying.
 3. Keep the overlay clear of the selected area. Two matching reads advance to either of the **next two distinct cities**, indoors or outdoors. This lets you skip one gym. A harbour visited for healing only advances the guide if it is itself one of those two cities. Use **Jump** for larger skips and the three tabs to switch leaders in Striaton.
 
 | Before the run | During a fight |
@@ -68,12 +68,13 @@ Folded panels keep tracking controls visible. **Show notes** expands the fight f
 - **Starry Dance** checks [Delibird’s published guide](https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub) when selected at launch and when you click the sync status or **Refresh now**. Starting a run before the launch check finishes keeps the saved route. [Team and starting items](https://pokepast.es/982e0a5290d40564)
 - **Prehistoric 5** follows the [included PDF](Prehistoric%205.pdf) and covers 28 fights. [Team and starting items](https://pokepast.es/61837e2f18d99656)
 - **6 Pillars** follows [Potential Plus](https://docs.google.com/document/d/1Hh0miob_zZeQ2f4GqFQd1tGvUx4TeUXXp9bMePFc6XY/edit) from Lavaridge to Nacrene, with 31 fights. [Team and starting items](https://pokepast.es/ff547de2a82247c2)
+- **Reckless Slash** follows the [32-fight guide](https://docs.google.com/document/d/1HuOq1-jv5uaSsu9yc9iAURFXc2FjQK1nM3SbX2PNstk/edit?tab=t.0) from Fortree to Mahogany, including optional Driftveil. Striaton runs Grass → Fire → Water. Check Blastoise before starting. The guide calls for Helping Hand at Blackthorn, which is absent from the [linked team](https://pokepast.es/389f88024824cc2e).
 - **7 Hells → Standard (no item swap)** follows [DaveTheBabe’s guide](https://docs.google.com/document/d/14vrMW-L8blZOxYpGTrRUswsCsuwybWR00Kr1dPmxpz0/edit) with Togekiss and 28 fights. [Team and starting items](https://pokepast.es/08b181627204bba0)
 - **7 Hells → Lucky Girl Syndrome (Meloetta)** follows [Alde’s guide](https://docs.google.com/document/d/1PINJU34XcRW0hsQ5U9TPkbihCMZFkclspFo4HFHu9XE/edit?tab=t.0) with 34 fights, including five optional stops. Start at Lavaridge or choose the optional Mossdeep opener. [Team and starting items](https://pokepast.es/1c5d9427775213d5)
 
 If a Starry Dance update removes a saved gym, choose **Review Starry Dance update**. Select a replacement for each affected panel or cancel to keep the previous route and progress. Suspicious or unreadable documents never replace the working copy automatically.
 
-6 Pillars and both 7 Hells variants use offline copies in `guides.json`. **Open guide** opens the original document. Each panel remembers the last fight separately for every route and variant. See [the full guide](README.txt) for Meloetta’s item changes and the Excadrill moveset note.
+Reckless Slash, 6 Pillars and both 7 Hells variants use offline copies in `guides.json`. **Open guide** opens the original document. Each panel remembers the last fight separately for every route and variant. See [the full guide](README.txt) for Meloetta’s item changes and the Excadrill moveset note.
 
 ![Standard and Lucky Girl Syndrome showing different openings against Chili in Striaton](docs/seven-hells.png)
 
@@ -91,6 +92,6 @@ py -3.12 -m venv .venv
 
 On Linux, use `sh start-linux.sh`. The portable Windows launcher expects the bundled runtime supplied in the Windows release.
 
-Run the isolated, offline tests with `python -B checks.py`. See [beta notes and build checks](RELEASE.md) for build, smoke test and rollback instructions.
+Run the isolated, offline tests with `python -B checks.py`. See the [release notes and build checks](RELEASE.md) for packaging and rollback instructions and the [in-game checklist](docs/in-game-checklist.md) for gameplay tests.
 
 This independent companion is unaffiliated with PokeMMO. Route credits appear in the linked guides. See [third-party notices](licenses/NOTICE.txt) for dependency licenses.

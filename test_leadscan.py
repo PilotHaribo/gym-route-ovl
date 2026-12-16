@@ -37,7 +37,77 @@ def battle_image(left,right,stacked=False,offset=0):
     return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
 
 
+def scenery(text,terrain,inside=False,offset=0,white=False):
+    image=app.QImage(246,30,app.QImage.Format_RGB888)
+    painter=app.QPainter(image)
+    palettes=[
+        ("#69a579","#d8da9b","#aac164","#f3dfae"),
+        ("#85c9f5","#fffbed","#f4f4ef","#e7f1f8"),
+        ("#82837e","#e8e1da","#c49d7d","#f0e2d5"),
+        ("#364946","#6b9046","#d8e77d","#daedc0"),
+        ("#181820",)*4,
+        ("#409da4",)*4,
+    ]
+    for y in range(0,30,6):
+        for x in range(0,246,7):
+            color=palettes[terrain][(x//7+y//6+offset)%4]
+            painter.fillRect(x,y,7,6,app.QColor(color))
+    def draw(x,y,line,size,color):
+        painter.setFont(app.font(size,600))
+        painter.setPen(app.QColor("#12141d"))
+        for dx,dy in [(1,1),(0,1),(1,0),(-1,0),(0,-1),(-1,-1)]:
+            painter.drawText(x+dx,y+dy,line)
+        painter.setPen(app.QColor(color))
+        painter.drawText(x,y,line)
+        return painter.fontMetrics().horizontalAdvance(line)
+    x=draw(5,19,text,17,"#ffffff" if white else "#efede6")
+    draw(11+x,16,("INSIDE" if inside else "CITY")+" · CH 4",13,"#ffffff" if white else "#d1d6e0")
+    painter.end()
+    return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
+
+
 class LeadRules(unittest.TestCase):
+    def test_outlined_locations_on_patterned_scenery(self):
+        towns=list(route.GYM_REGIONS)
+        for terrain in range(4):
+            for name in ("Violet City","Lavaridge Town","Cinnabar Island","Blackthorn City"):
+                for indoor in (False,True):
+                    box=scenery(name,terrain,indoor)
+                    result,text=vision.recognize(box,towns)
+                    self.assertEqual(result,name.split()[0],(terrain,indoor,name,text))
+            for invalid in ("","Route 12","Visit Violet City","Violet City + Olivine","New Mauville"):
+                self.assertIsNone(vision.recognize(scenery(invalid,terrain),towns)[0],invalid)
+        self.assertIsNone(vision.recognize(scenery("Violet City",1),["Olivine"])[0])
+
+    def test_reckless_slash_conditions(self):
+        stops={s["name"]:s for s in app.GUIDES[route.RECKLESS]["stops"]}
+        self.assertEqual(stops["Fortree"]["leads"],["Vanilluxe","Meloetta"])
+        self.assertEqual(set(route.checklist(stops.values())),{"X Attack","X Special","X Accuracy"})
+        self.assertEqual([s["name"] for s in stops.values() if s.get("optional")],["Driftveil"])
+        self.assertEqual({name for name,s in stops.items() if s["lines"][0]==route.MATCH_OPENING},
+                         {"Oreburgh","Sunyshore","Vermilion","Pewter","Mahogany"})
+        for name,pair,expected in [
+                ("Lavaridge",("Arcanine Lv. 84",),None),
+                ("Lavaridge",("Arcanine Lv. 85",),"X Special"),
+                ("Oreburgh",("Excadrill","Tyranitar"),"Assurance"),
+                ("Oreburgh",("Excadrill",),None),
+                ("Fortree",("Noctowl","Altaria"),"turn 3"),
+                ("Pastoria",("Feraligatr",),"Eruption"),
+                ("Azalea",("Scizor","Butterfree"),None),
+                ("Azalea",("Butterfree","Yanmega"),"Assurance"),
+                ("Ecruteak",("Hypno","Ariados"),"Incinerate"),
+                ("Mistralton",("Pelipper",),None),
+                ("Mahogany",("Walrein",),"Sunny Day")]:
+            stop=stops[name]
+            scan=leadscan.LeadScan(stop["lines"],stop.get("solves"))
+            for _ in range(2):
+                scan.observe(readings(scan,*pair))
+            if expected:
+                self.assertIsNotNone(scan.line,(name,pair))
+                self.assertIn(expected,scan.solves[scan.line].action)
+            else:
+                self.assertIsNone(scan.line,(name,pair))
+
     def test_structured_conditions_ignore_display_wording(self):
         entry={"condition":"An alternate opening","action":"Use turn 2 move.",
                "opening":[["Golem","Onix"],[{"name":"Arcanine","level":85}]],"turn2":"Corsola"}
@@ -233,6 +303,45 @@ class LeadPanels(WindowCase):
         city=(town,town) if town else None
         p.read.set_result(vision.ScanResult(city,readings(p.lead_scan,*names)))
         p.poll()
+
+    def test_olivine_to_goldenrod_before_entering_gym(self):
+        # Replay the filmed route with the CITY marker visible to Tesseract.
+        p=self.left
+        p.forward()
+        p.finish_select([self.one[0],0,0,246,30])
+        for i,(town,terrain,inside) in enumerate([
+                ("Olivine",5,False),("Olivine",4,False),
+                ("Goldenrod",4,False),("Goldenrod",5,False),
+                ("Goldenrod",4,True),("Goldenrod",4,True)]):
+            pixels=scenery(town+" City",terrain,inside,white=True)
+            with patch.object(p,"frame",return_value=pixels):
+                p.capture()
+                p.read.result(timeout=10)
+                p.poll()
+            self.assertEqual(p.i,0 if i<3 else 1,(i,p.scan_note))
+            if i==1 or i>=3:
+                self.assertEqual(p.detector.last,town,p.scan_note)
+        self.assertEqual(self.right.i,0)
+
+    def test_recover_outdoors_while_reading_opponents(self):
+        p=self.left
+        p.choose_mode(route.RECKLESS)
+        p.forward()
+        p.finish_select([self.one[0],0,0,246,30])
+        p.set_opponent_area(self.two)
+        blank=scenery("Route 12",1)
+        lead=battle_image("","")
+        for i in range(10):
+            outdoor=scenery("Lavaridge Town",i%4,inside=i>=8,offset=i)
+            with patch.object(p,"frame",side_effect=[blank if i<6 else outdoor,lead]):
+                p.capture()
+                p.read.result(timeout=10)
+                p.poll()
+            if i==5:
+                self.assertIn("Check label",p.tracker.text())
+            self.assertEqual(p.i,0 if i<7 else 1)
+        self.assertEqual(p.detector.last,"Lavaridge")
+        self.assertIsNone(p.lead_scan.line)
 
     def test_indoor_city_during_lead_scans(self):
         p=self.left

@@ -35,6 +35,17 @@ def check_tracking(panel):
     # Drive the packaged capture-to-UI path using only in-memory test frames.
     screen=app.QApplication.primaryScreen().name()
     panel.finish_select([screen,0,0,390,40])
+    panel.go(0,starting=True)
+    for location,expected in [("Olivine City CITY",0),("Goldenrod City CITY",1),
+                              ("Goldenrod City INSIDE",1)]:
+        pixels=label_frame(location+" · CH 4")
+        with patch.object(panel,"frame",return_value=pixels):
+            for _ in range(2):
+                panel.capture()
+                panel.read.result(timeout=12)
+                panel.poll()
+        assert panel.i==expected and panel.detector.last==location.split()[0],panel.scan_note
+    print("Outdoor Olivine to Goldenrod and indoor handoff passed")
     panel.set_opponent_area([screen,0,50,390,40])
     frames={0:label_frame("Violet City INSIDE · CH 4"),
             50:label_frame("Pelipper Lv. 80     Venusaur Lv. 78")}
@@ -148,13 +159,26 @@ class OfflineOverlay(app.Overlay):
                 self.left.toggle_fold()
                 assert "★" in self.left.mini_city.text()
                 self.left.toggle_fold()
-                assert len(self.available)==5
+                assert route.RECKLESS in self.available and len(self.available)==6
                 for mode in self.available:
                     self.left.choose_mode(mode)
                     self.left.forward()
                     self.left.toggle_fold()
                     assert self.left.mini.text()
                     self.left.toggle_fold()
+                self.left.choose_mode(route.RECKLESS)
+                self.left.go(self.left.find("Oreburgh"))
+                frames={0:label_frame("Oreburgh City CH 4"),
+                        50:label_frame("Tyranitar Lv. 80     Excadrill Lv. 78")}
+                with patch.object(self.left,"frame",side_effect=lambda box:frames[box[2]]):
+                    for _ in range(2):
+                        self.left.capture()
+                        self.left.read.result(timeout=12)
+                        self.left.poll()
+                self.left.toggle_fold()
+                assert "Assurance" in self.left.mini.text() and route.MATCH_OPENING not in self.left.mini.text()
+                self.left.toggle_fold()
+                print("Reckless Slash paired lead and compact solve passed")
                 self.left.choose_mode(route.PILLARS)
                 self.right.choose_mode(route.LUCKY)
                 self.left.go(4)

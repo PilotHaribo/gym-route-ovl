@@ -288,7 +288,7 @@ class ColumnTests(WindowCase):
                 self.assertNotIn("Optional",p.mini.text())
                 p.toggle_fold()
         self.assertCountEqual(seen,["Nacrene","Opelucid","Mossdeep","Sootopolis",
-                                    "Driftveil","Olivine","Blackthorn"])
+                                    "Driftveil","Olivine","Blackthorn","Driftveil"])
 
     def test_left_close_preserves_right_screen_position_and_run(self):
         w=self.window
@@ -363,7 +363,7 @@ class ColumnTests(WindowCase):
         menu = app.Menu(self.left)
         self.left.add_routes(menu)
         self.assertEqual([a.text() for a in menu.actions()],
-                         ["Starry Dance", "Prehistoric 5", "6 Pillars", "7 Hells"])
+                         ["Starry Dance", "Prehistoric 5", "6 Pillars", "Reckless Slash", "7 Hells"])
         choices = menu.actions()[-1].menu().actions()
         self.assertEqual([a.text() for a in choices],
                          ["Standard (no item swap)", "Lucky Girl Syndrome (Meloetta)"])
@@ -371,6 +371,7 @@ class ColumnTests(WindowCase):
         self.right.choose_mode(route.STANDARD)
         self.right.go(12)
         for action, mode, index in [(menu.actions()[2], route.PILLARS, 7),
+                                    (menu.actions()[3], route.RECKLESS, 18),
                                     (choices[0], route.STANDARD, 9),
                                     (choices[1], route.LUCKY, 20)]:
             action.trigger()
@@ -380,7 +381,7 @@ class ColumnTests(WindowCase):
         other = self.open_window()
         self.assertEqual([(p.mode, p.i) for p in other.panels],
                          [(route.LUCKY, 20), (route.STANDARD, 12)])
-        for mode, index in [(route.STANDARD, 9), (route.PILLARS, 7), ("Default", 4)]:
+        for mode, index in [(route.STANDARD, 9), (route.RECKLESS, 18), (route.PILLARS, 7), ("Default", 4)]:
             other.left.choose_mode(mode)
             other.left.prev.click()
             self.assertFalse(other.left.setup)
@@ -432,7 +433,7 @@ class ColumnTests(WindowCase):
 
     def test_guide_data_and_detection(self):
         expected = {route.PILLARS: (31, "Nacrene"), route.STANDARD: (28, "Olivine"),
-                    route.LUCKY: (34, "Blackthorn")}
+                    route.LUCKY: (34, "Blackthorn"), route.RECKLESS: (32, "Mahogany")}
         for mode, (count, last) in expected.items():
             stops = app.GUIDES[mode]["stops"]
             names = [s["name"] for s in stops]
@@ -442,16 +443,20 @@ class ColumnTests(WindowCase):
             self.assertEqual(names[-1], last)
             self.assertEqual({s["region"] for s in stops}, route.REGIONS)
             self.assertEqual(len(app.STARTING_ITEMS[mode]), 6)
+            order=("Grass","Fire","Water") if mode==route.RECKLESS else ("Fire","Grass","Water")
             self.assertEqual([n for n in names if n.startswith("Striaton")],
-                             ["Striaton Fire", "Striaton Grass", "Striaton Water"])
+                             ["Striaton "+tab for tab in order])
             for s in stops:
                 self.assertIn(s["name"], route.LEADERS)
                 self.assertEqual(len(s["leads"]), 2)
-                self.assertIn(" + ", s["lines"][0])
+                if s["lines"][0]==route.MATCH_OPENING:
+                    self.assertTrue(s["solves"][0].opening)
+                else:
+                    self.assertIn(" + ", s["lines"][0])
                 self.assertEqual(route.identify(route.city(s)+" City", towns), route.city(s))
                 self.assertTrue(app.opening(s,mode))
-            fire = names.index("Striaton Fire")
-            self.assertEqual(route.upcoming(stops,fire,1), [fire+3])
+            first = names.index("Striaton "+order[0])
+            self.assertEqual(route.upcoming(stops,first,1), [first+3])
         stops = app.GUIDES[route.PILLARS]["stops"]
         self.assertEqual(route.destination(stops,15,"Olivine"),15)
         self.assertEqual(route.destination(stops,16,"Olivine"),18)

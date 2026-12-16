@@ -38,7 +38,7 @@ HEADER="#172133"
 ITEM=re.compile(r"^\w+ to (?:Choice |Life Orb|Wide Lens|Covert Cloak)")
 GUIDE_NOTICES = []
 GUIDES = load_guides(GUIDE_NOTICES)
-TITLES = {"Default": "Starry Dance", PDF_MODE: PDF_MODE, PILLARS: PILLARS,
+TITLES = {"Default": "Starry Dance", PDF_MODE: PDF_MODE, PILLARS: PILLARS, route.RECKLESS: route.RECKLESS,
           STANDARD: "7 Hells · Standard", LUCKY: "7 Hells · Meloetta"}
 HELLS = {STANDARD: "Standard (no item swap)", LUCKY: "Lucky Girl Syndrome (Meloetta)"}
 
@@ -825,6 +825,8 @@ class RoutePanel(QWidget):
             box.addWidget(extra)
         elif self.mode == STANDARD:
             box.addWidget(label("Standard run · No held-item swaps",13,DIM))
+        elif self.mode == route.RECKLESS:
+            box.addWidget(label("Check Blastoise before starting. Blackthorn calls for Helping Hand, which the linked team omits.",13,DIM,500,True))
         self.add_checklist(box)
         self.fit_content(content,box)
 
@@ -914,7 +916,8 @@ class RoutePanel(QWidget):
                 return f"<span style='color:{TINT.get(mon,TEXT)}'>{name}</span>"
             lead="  <span style='color:#8190ab'>+</span>  ".join(map(lead_name, s["leads"]))
             body.addWidget(label(lead,13,TEXT,600,True,True))
-        body.addWidget(label(colored,16,TEXT,600,True,True))
+        conditional=s["lines"][0]==route.MATCH_OPENING
+        body.addWidget(label("Opening options" if conditional else colored,16,TEXT,600,True,True))
         notes=[]
         first=True
         for index,line in enumerate(s["lines"][1:],1):
@@ -992,7 +995,10 @@ class RoutePanel(QWidget):
             detail=solve.strip() or (lines[scan.line+1] if end>scan.line+1 else "")
             if len(detail)>120:
                 detail=detail[:116].rsplit(" ",1)[0]+"…"
-            self.mini.setText(self.mini.text()+f"<br><span style='color:{MINT}'>{symbol('✓')} {escape(title)}:</span> {escape(detail)}")
+            prefix=self.mini.text()+"<br>"
+            if lines[0]==route.MATCH_OPENING:
+                prefix=self.mini.text().removesuffix(route.MATCH_OPENING)
+            self.mini.setText(prefix+f"<span style='color:{MINT}'>{symbol('✓')} {escape(title)}:</span> {escape(detail)}")
         self.resize_body()
         if not self.fold and scan.line in self.lead_labels:
             self.scroll.ensureWidgetVisible(self.lead_labels[scan.line],0,14)

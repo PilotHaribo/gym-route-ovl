@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "1.5.0-beta.4"
+VERSION = "2.0"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"
 URL = "https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub"
@@ -157,10 +157,17 @@ def checklist(stops):
             for name in SUPPLIES if any(name in s["consumables"] for s in stops)}
 
 
+MATCH_OPENING = "Check opponent leads"
+
+
 def read_instructions(raw,mode):
     entries=raw.get("lines")
     if not isinstance(entries,list) or not 1<=len(entries)<=60:
         raise ValueError("Invalid instructions")
+    # Some guides give only matchup-specific plays. Never recommend the
+    # first alternative as a default while the opponent is still unknown.
+    if mode==RECKLESS and isinstance(entries[0],dict) and entries[0].get("opening"):
+        entries=[MATCH_OPENING,*entries]
     lines,solves=[],[]
     for i,entry in enumerate(entries):
         if isinstance(entry,dict) and mode!="Default":
@@ -198,7 +205,8 @@ def checked_stops(stops, mode, team=()):
                 allowed.add("Any teammate")
             if mode == LUCKY and name == "Sootopolis":
                 allowed.add("Aerodactyl or Typhlosion")
-            if len(set(leads)) != 2 or not set(leads) <= allowed or " + " not in lines[0]:
+            conditional=lines[0]==MATCH_OPENING and solves and solves[0].opening
+            if len(set(leads)) != 2 or not set(leads) <= allowed or not (conditional or " + " in lines[0]):
                 raise ValueError("Review opening moves and lead colors")
         stop = dict(name=name, region=region, note=note, star=raw.get("star",False),
                     before=strings(raw.get("before",[])), leads=leads, lines=lines)
@@ -337,11 +345,13 @@ def upcoming(stops, index, count):
 
 PDF_MODE = "Prehistoric 5"
 PILLARS = "6 Pillars"
+RECKLESS = "Reckless Slash"
 STANDARD = "7 Hells Standard"
 LUCKY = "7 Hells Meloetta"
 
 TEAMS = {
     PILLARS: {"Blastoise","Togekiss","Garchomp","Typhlosion","Vanilluxe","Weezing"},
+    RECKLESS: {"Vanilluxe","Meloetta","Weezing","Aerodactyl","Typhlosion","Blastoise"},
     STANDARD: {"Aerodactyl","Togekiss","Excadrill","Typhlosion","Blastoise","Vanilluxe"},
     LUCKY: {"Aerodactyl","Meloetta","Excadrill","Typhlosion","Blastoise","Vanilluxe"},
 }
@@ -404,6 +414,12 @@ _CHANNEL = re.compile(
     r"(?:[\s|:.;~-]+|(?<=city)|(?<=town)|(?<=island)|(?<=stadt)|(?<=inside))"
     r"ch(?:annel)?\.?\s*#?\d{1,2}$",re.I)
 _INDOOR = re.compile(r"\s+[i1!|]ns[i1|]de(?:[\s|:.;-]+c(?:h\s?[a-z]?|[a-z])?)?$",re.I)
+# Outdoors the location type follows the actual place name, e.g.
+# "Goldenrod City CITY · CH 4". The smaller type can touch the name or
+# be clipped. Only consume it after a complete location suffix.
+_OUTDOOR = re.compile(
+    r"\b(city|town|island|stadt)\s*(?:[c<][i1l!|']t[yv]|cit?|town)"
+    r"(?:[\s|:.;~-]+ch?)?$",re.I)
 # A crop wide enough for Blackthorn can cut through INSIDE in shorter cities.
 # The final clipped glyph may be misread. Require an explicit location suffix.
 _CLIPPED_INDICATOR = re.compile(
@@ -419,6 +435,7 @@ def identify(text, towns):
     text = re.sub(r"^\s*(?:(?:channel|ch\.?)\s*\d+|(?:Kanto|Johto|Hoenn|Sinnoh|Unova)\s*[:|-])", "", text, flags=re.I)
     text = text.strip(" []()#-|:.,!?;")
     text = _CHANNEL.sub("",text)
+    text = _OUTDOOR.sub(r"\1",text)
     text = _INDOOR.sub("",text)
     text = _CLIPPED_INDICATOR.sub(r"\1",text)
     text = re.sub(r"\s+(?:pokemon\s+)?(?:gym|center|centre|arena|pokecenter|zentrum)$","",text,flags=re.I)

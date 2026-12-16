@@ -1,4 +1,26 @@
-# gym-route-ovl 1.5.0-beta.4
+# gym-route-ovl v2.0
+
+## What changed since v1.4
+
+- Run one or two routes in the same window. Each column keeps its own progress, city and opponent selections, compact controls and previews.
+- Choose from Starry Dance, Prehistoric 5, 6 Pillars, Reckless Slash and both 7 Hells variants. Check starting items, consumables and upcoming lead pairs before travelling.
+- Track outdoor arrivals and gym entries with two consistent reads. Only the next two distinct route cities advance the overlay. Use Jump for larger skips.
+- Highlight conditional plays by selecting one area around both opposing names. Opponent OCR is experimental. It reads names and levels and cannot verify the turn number.
+- Starry Dance checks for updates at launch when selected and on manual refresh. A late launch response leaves a started run intact.
+
+Close the old version and extract the entire ZIP into a fresh folder. Keep the previous folder and back up `~/.gym-route-ovl` before upgrading. Windows includes its runtime. Linux support remains experimental. See README.txt for setup.
+
+## Changes in 1.5.0-beta.6
+
+The city reader accepts the outdoor location marker in “Goldenrod City CITY · CH 4” and handles white lettering alongside the default warm lettering. The two-read confirmation, next-two-city window and scan interval are unchanged. The packaged smoke test checks an outdoor advance from Olivine to Goldenrod followed by gym entry without another advance.
+
+## Changes in 1.5.0-beta.5
+
+Reckless Slash adds 32 fights and a sixth independent route. Confirm the Fortree starter pair, Grass-first Striaton tabs, optional Driftveil, and the level and pair rules for Lavaridge and Oreburgh. The last-turn Pelipper instruction at Mistralton stays manual.
+
+The city reader now separates the default outlined HUD lettering from scenery before the existing grayscale passes. Tracking still needs two matches and advances only within the next two distinct cities. Verify real outdoor arrivals, especially over bright ground, with and without opponent tracking.
+
+## Changes in 1.5.0-beta.4
 
 This hotfix corrects the left panel’s closing animation. Its outer edge now moves right toward the divider. The right panel stays in place and keeps its run. Closing the right panel still works in the opposite direction.
 
@@ -14,7 +36,7 @@ Both expanded panels offer Select leads until their own opponent area is saved. 
 
 Two columns is now a standard display option. Each panel keeps its own route, progress, tracking areas and preview count. Opponent OCR remains experimental.
 
-The `experiment/lead-ocr` beta highlights guide instructions using one area around both opponent names. Reselect previously saved battle boxes to combine them. The menu and column transitions have an On/Off setting. See README.txt for setup. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts before promoting this branch.
+Reselect previously saved battle boxes to combine them. The menu and column transitions have an On/Off setting. See README.txt for setup. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts.
 
 Automatic navigation now follows the next two distinct cities. Port shortcuts are removed. Check a Teleport heal, a skipped gym, outdoor arrivals and all Striaton tabs. Verify the colored opening pairs in Up next and the shared capture reminder. Starry Dance checks at launch when selected and on manual refresh. A late launch response must leave a started run intact.
 
@@ -64,7 +86,7 @@ Get-Content dist\SHA256SUMS.txt
 
 Compare both hashes with the manifest. Rebuild into a second empty directory on the same toolchain to compare results. The packer fixes member order, timestamps, modes and text line endings. It verifies all members after compression. It copies only Runtime from the pinned input. The Linux ZIP uses its own shell launcher and installs dependencies separately.
 
-The Windows smoke test extracts to a temporary path with spaces and runs packaged `launch.py` twice with the packaged console interpreter. The test substitutes offline operation, an invisible window, isolated profiles and synthetic input. It checks that Goldenrod advances to Violet with the indoor and channel labels visible while scanning opponents, then verifies a Pelipper highlight. It also checks an Olivine detour, an outdoor skip to Blackthorn and a late Toxicroak at Pewter. It exercises all five routes and verifies two independent positions after process restart. It does not exercise the shell association or pythonw launcher. The source checks also block real networking, screen capture and global shortcut registration.
+The Windows smoke test extracts to a temporary path with spaces and runs packaged `launch.py` twice with the packaged console interpreter. The test substitutes offline operation, an invisible window, isolated profiles and synthetic input. It checks that Goldenrod advances to Violet with the indoor and channel labels visible while scanning opponents, then verifies a Pelipper highlight. It also checks an Olivine detour, an outdoor skip to Blackthorn and a late Toxicroak at Pewter. It verifies the Reckless Slash pair highlight in compact mode, exercises all six routes and verifies two independent positions after process restart. It does not exercise the shell association or pythonw launcher. The source checks also block real networking, screen capture and global shortcut registration.
 
 ## Dependency inventory
 

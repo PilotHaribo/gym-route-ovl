@@ -112,13 +112,33 @@ class DataTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertEqual(route.identify(label,towns),"Violet")
         for town in towns:
-            for suffix in (" INSIDE · CH 4"," · CH 1"):
+            for suffix in (" INSIDE · CH 4"," · CH 1"," CITY · CH 4"," CITY","CITY - CH4"):
                 self.assertEqual(route.identify(town+" City"+suffix,towns),town)
         self.assertEqual(route.identify("Ebenholz City INSIDE - CH2",towns),"Blackthorn")
         for invalid in ("Violet City INSIDE Olivine City", "Visit Violet City INSIDE - CH 4",
                         "Violet City inside the gym", "Violet City INSIDE - CH 4 / Olivine",
                         "Violet City and Castelia City CH4", "INSIDE · CH 4", "Violet City CHALLENGE",
                         "Mossdeep City INSIDE · CH 4", "The violet flower INSIDE - CH4"):
+            self.assertIsNone(route.identify(invalid,towns),invalid)
+
+    def test_outdoor_area_marker(self):
+        towns=["Olivine","Goldenrod","Lavaridge","Cinnabar","Blackthorn"]
+        for label,expected in [
+                ("Olivine City CITY · CH 4","Olivine"),
+                ("Olivine City <ITV- cH 4","Olivine"),
+                ("Goldenrod City City - cH4","Goldenrod"),
+                ("Goldenrod City ClTY · CH 12","Goldenrod"),
+                ("Goldenrod City CITY - CH","Goldenrod"),
+                ("Goldenrod City CIT","Goldenrod"),
+                ("Goldenrod CityCITYCH4","Goldenrod"),
+                ("Lavaridge Town CITY · CH 1","Lavaridge"),
+                ("Cinnabar Island CITY · CH 2","Cinnabar"),
+                ("Ebenholz City CITY · CH 2","Blackthorn")]:
+            self.assertEqual(route.identify(label,towns),expected,label)
+        for invalid in ("Visit Olivine City CITY - CH 4","Goldenrod City CITY limits",
+                        "Goldenrod City CITY Olivine City","Goldenrod City CITY - CH 4 / Olivine",
+                        "Goldenrod City CITY CITY","CITY CH4","Violet City CITY CH4",
+                        "Goldenrod City CITYHALL","Goldenrod City CITY - CHAT"):
             self.assertIsNone(route.identify(invalid,towns),invalid)
 
     def test_heal_and_skip_window(self):
@@ -287,7 +307,7 @@ class RegressionTests(WindowCase):
         raw[route.STANDARD]["items"]["Togekiss"]=42
         raw[route.LUCKY]["stops"][2]["leads"]=["Unknown","Blastoise"]
         with patch.object(route,"read_json",return_value=raw):
-            self.assertEqual(list(route.load_guides()),[route.PILLARS])
+            self.assertEqual(list(route.load_guides()),[route.PILLARS,route.RECKLESS])
         with patch.object(app,"ROOT",self.home),patch.object(app,"load",side_effect=ValueError("Invalid")):
             w = self.open_window()
             self.assertEqual(w.left.mode,route.PILLARS)
@@ -446,7 +466,7 @@ class RegressionTests(WindowCase):
 
     def test_all_fights(self):
         p=self.right
-        for mode,count in zip(app.TITLES,(31,28,31,28,34)):
+        for mode,count in zip(app.TITLES,(31,28,31,32,28,34),strict=True):
             p.choose_mode(mode)
             self.assertEqual(len(p.stops),count)
             p.forward()

@@ -38,11 +38,43 @@ def _city_row(img):
     return img
 
 
+def _city_ink(rgb,gray):
+    """Isolate warm or white outlined location text at native size."""
+    from PIL import ImageChops, ImageFilter
+    # The city fill is near (239,237,230), including dimmer antialiased
+    # edges. Its channel differences separate it from the cooler channel
+    # indicator and bright scenery that defeat a global brightness cutoff.
+    r,g,b=rgb.split()
+    warm=ImageChops.subtract(r,b).point(lambda v: 255 if 5<=v<=11 else 0)
+    tint=ImageChops.subtract(r,g).point(lambda v: 255 if 1<=v<=3 else 0)
+    light=gray.point(lambda v: 255 if 185<=v<=245 else 0)
+    ink=ImageChops.darker(warm,ImageChops.darker(tint,light))
+    # Also handle neutral white lettering. Require all three channels so
+    # bright yellow roofs and blue trees don't merge into the text.
+    white=ImageChops.darker(r,ImageChops.darker(g,b)).point(lambda v: 255 if v>=248 else 0)
+    ink=ImageChops.lighter(ink,white)
+    if ink.histogram()[255]<32:
+        return None
+    # Allow two pixels to reach the outline from the center of thick strokes.
+    outline=gray.filter(ImageFilter.MinFilter(5)).point(lambda v: 255 if v<125 else 0)
+    ink=ImageChops.darker(ink,outline)
+    if ink.histogram()[255]<32:
+        return None
+    return _city_row(ink)
+
+
 def _samples(frame, battle=False):
     from PIL import Image, ImageOps
     raw, width, height, stride = frame
-    img = Image.frombytes("RGB",(width,height),raw,"raw","RGB",stride).convert("L")
+    rgb = Image.frombytes("RGB",(width,height),raw,"raw","RGB",stride)
+    img = rgb.convert("L")
     if not battle:
+        ink=_city_ink(rgb,img)
+        if ink is not None:
+            scale=min(4,1800/width)
+            size=(round(width*scale),round(ink.height*scale))
+            yield ImageOps.expand(ImageOps.invert(ink.resize(size,Image.Resampling.LANCZOS)),12,255)
+        # Preserve both original passes for alternate colors and themes.
         img = _city_row(img)
         height = img.height
     factor = min(3 if battle else 5, max(1, (160 if battle else 84)/height), 1800/width)

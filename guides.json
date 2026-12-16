@@ -913,5 +913,317 @@
         "optional": true
       }
     ]
+  },
+  "Reckless Slash": {
+    "guide": "https://docs.google.com/document/d/1HuOq1-jv5uaSsu9yc9iAURFXc2FjQK1nM3SbX2PNstk/edit?tab=t.0",
+    "team": "https://pokepast.es/389f88024824cc2e",
+    "items": {
+      "Vanilluxe": "Choice Scarf",
+      "Meloetta": "Choice Specs",
+      "Weezing": "Choice Band",
+      "Aerodactyl": "Wide Lens",
+      "Typhlosion": "Choice Specs",
+      "Blastoise": "Choice Scarf"
+    },
+    "stops": [
+      {
+        "name": "Fortree",
+        "region": "Hoenn",
+        "leads": ["Vanilluxe", "Meloetta"],
+        "lines": [
+          "Blizzard + Hyper Voice",
+          {"condition": "Vs. Pelipper", "action": "Icy Wind + Hyper Voice. Turn 2, X Special + Hyper Voice.", "opening": [["Pelipper"]]},
+          {"condition": "Vs. Swellow or Altaria", "action": "Blizzard + X Accuracy. Against Noctowl + Altaria, use X Special + Hyper Voice on turn 3.", "opening": [["Swellow"], ["Altaria"]]}
+        ]
+      },
+      {
+        "name": "Lavaridge",
+        "region": "Hoenn",
+        "leads": ["Meloetta", "Blastoise"],
+        "lines": [
+          "Helping Hand + Water Spout",
+          {"condition": "Vs. Houndoom", "action": "Hyper Voice + Water Spout.", "opening": [["Houndoom"]]},
+          {"condition": "Vs. Lv. 85 Arcanine", "action": "X Special + Water Spout, then Hyper Voice + Water Spout.", "opening": [[{"name": "Arcanine", "level": 85}]]}
+        ]
+      },
+      {
+        "name": "Mauville",
+        "region": "Hoenn",
+        "leads": ["Typhlosion", "Meloetta"],
+        "lines": [
+          "Eruption + Hyper Voice"
+        ]
+      },
+      {
+        "name": "Rustboro",
+        "region": "Hoenn",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          "Assurance + Water Spout"
+        ]
+      },
+      {
+        "name": "Dewford",
+        "region": "Hoenn",
+        "leads": ["Weezing", "Typhlosion"],
+        "lines": [
+          "Explosion + Eruption",
+          "Then Water Spout + Hyper Voice.",
+          "[Heal]"
+        ]
+      },
+      {
+        "name": "Veilstone",
+        "region": "Sinnoh",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Rock Slide + Eruption"
+        ]
+      },
+      {
+        "name": "Eterna",
+        "region": "Sinnoh",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Eruption"
+        ]
+      },
+      {
+        "name": "Oreburgh",
+        "region": "Sinnoh",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          {"condition": "Vs. Probopass", "action": "Switch Weezing to Vanilluxe + Water Spout. Turns 2–3, Blizzard + Water Spout.", "opening": [["Probopass"]]},
+          {"condition": "Vs. Tyranitar + Excadrill", "action": "X Special + Water Spout. Turns 2–3, Assurance + Water Spout.", "opening": [["Tyranitar", "Excadrill"]]}
+        ]
+      },
+      {
+        "name": "Sunyshore",
+        "region": "Sinnoh",
+        "leads": ["Meloetta", "Blastoise"],
+        "lines": [
+          {"condition": "Vs. Jolteon", "action": "Helping Hand + Water Spout.", "opening": [["Jolteon"]]},
+          {"condition": "Vs. Lanturn", "action": "Hyper Voice + X Special. Turns 2–3, Hyper Voice + Water Spout.", "opening": [["Lanturn"]]}
+        ]
+      },
+      {
+        "name": "Pastoria",
+        "region": "Sinnoh",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          "Explosion + Fake Out",
+          "Bring out Meloetta + Typhlosion.",
+          {"condition": "Vs. Scizor, Empoleon or Feraligatr", "action": "Turns 2–3, Hyper Voice + Eruption.", "opening": [["Scizor"], ["Empoleon"], ["Feraligatr"]]},
+          {"condition": "Other leads", "action": "Turn 2, Hyper Voice + X Special. Turn 3, Hyper Voice + Helping Hand."},
+          "[Heal]"
+        ]
+      },
+      {
+        "name": "Vermilion",
+        "region": "Kanto",
+        "leads": ["Typhlosion", "Meloetta"],
+        "lines": [
+          {"condition": "Vs. Politoed or Electrode", "action": "X Special + Hyper Voice. Turns 2–3, Helping Hand + Hyper Voice.", "opening": [["Politoed"], ["Electrode"]]}
+        ]
+      },
+      {
+        "name": "Cinnabar",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Blastoise"],
+        "lines": [
+          "Switch to Vanilluxe + Water Spout",
+          {"condition": "Vs. Moltres + Torkoal", "action": "Use X Attack on Aerodactyl. Turn 2, Rock Slide + switch Blastoise to Meloetta.", "opening": [["Moltres", "Torkoal"]]}
+        ]
+      },
+      {
+        "name": "Pewter",
+        "region": "Kanto",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          {"condition": "Vs. Toxicroak", "action": "Assurance + Water Spout.", "opening": [["Toxicroak"]]},
+          {"condition": "Vs. Slowbro or Swampert", "action": "Explosion + Water Spout. Bring in Meloetta. The guide calls for Hyper Voice + Blizzard on turns 2–3.", "opening": [["Slowbro"], ["Swampert"]]},
+          {"condition": "Vs. Golem + Tyranitar", "action": "X Accuracy + Water Spout. Turns 2–3, Assurance + Water Spout.", "opening": [["Golem", "Tyranitar"]]},
+          "[If Weezing faints, visit Fuchsia before Celadon. Use Jump to return to Celadon.]"
+        ]
+      },
+      {
+        "name": "Celadon",
+        "region": "Kanto",
+        "leads": ["Blastoise", "Weezing"],
+        "lines": [
+          "Water Spout + Explosion",
+          "Bring out Typhlosion + Meloetta for Eruption + Hyper Voice.",
+          {"condition": "Vs. Victreebel", "action": "Follow with Eruption + Psyshock targeting Blissey.", "opening": [["Victreebel"]]}
+        ],
+        "before": ["Heal if Weezing fainted."]
+      },
+      {
+        "name": "Fuchsia",
+        "region": "Kanto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          "Rock Slide + Eruption",
+          "[Heal unless you already healed for Celadon.]"
+        ]
+      },
+      {
+        "name": "Castelia",
+        "region": "Unova",
+        "leads": ["Blastoise", "Vanilluxe"],
+        "lines": [
+          "Water Spout + Blizzard"
+        ]
+      },
+      {
+        "name": "Mistralton",
+        "region": "Unova",
+        "leads": ["Vanilluxe", "Aerodactyl"],
+        "lines": [
+          "Blizzard + Rock Slide",
+          {"condition": "Pelipper on the last turn", "action": "X Attack + Rock Slide."}
+        ]
+      },
+      {
+        "name": "Striaton Grass",
+        "region": "Unova",
+        "leads": ["Typhlosion", "Meloetta"],
+        "lines": [
+          "Eruption + Hyper Voice"
+        ]
+      },
+      {
+        "name": "Striaton Fire",
+        "region": "Unova",
+        "leads": ["Blastoise", "Meloetta"],
+        "lines": [
+          "Water Spout + Hyper Voice"
+        ]
+      },
+      {
+        "name": "Striaton Water",
+        "region": "Unova",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Eruption",
+          {"condition": "Vs. Floatzel + Politoed", "action": "Hyper Voice + Helping Hand. Bring in Vanilluxe for turn 2, Hyper Voice + Ice Beam targeting Samurott.", "opening": [["Floatzel", "Politoed"]]},
+          "[Heal]"
+        ]
+      },
+      {
+        "name": "Icirrus",
+        "region": "Unova",
+        "leads": ["Typhlosion", "Aerodactyl"],
+        "lines": [
+          "Incinerate + Sunny Day",
+          {"condition": "Vs. Beartic", "action": "Eruption + Rock Slide. Turn 2, Eruption + Sunny Day.", "opening": [["Beartic"]]}
+        ]
+      },
+      {
+        "name": "Opelucid",
+        "region": "Unova",
+        "leads": ["Typhlosion", "Vanilluxe"],
+        "lines": [
+          "Eruption + Blizzard",
+          {"condition": "If Typhlosion faints", "action": "On turn 3, send Blastoise for Blizzard. On other turns, send Meloetta for Hyper Voice."}
+        ]
+      },
+      {
+        "name": "Nimbasa",
+        "region": "Unova",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + Eruption",
+          "[Heal if skipping Driftveil.]"
+        ]
+      },
+      {
+        "name": "Driftveil",
+        "region": "Unova",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          "Rain Dance + Water Spout",
+          {"condition": "Vs. Sableye", "action": "Explosion. Turn 2, Hyper Voice + Eruption.", "opening": [["Sableye"]]},
+          {"condition": "Vs. Torterra", "action": "Assurance + Water Spout.", "opening": [["Torterra"]]},
+          "[Heal]"
+        ],
+        "optional": true
+      },
+      {
+        "name": "Olivine",
+        "region": "Johto",
+        "leads": ["Typhlosion", "Weezing"],
+        "lines": [
+          "Eruption + Assurance",
+          {"condition": "Vs. Metagross + Corsola", "action": "Eruption + X Special.", "opening": [["Metagross", "Corsola"]]}
+        ]
+      },
+      {
+        "name": "Goldenrod",
+        "region": "Johto",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          "Explosion + Water Spout",
+          {"condition": "Vs. Ambipom", "action": "Explosion + Fake Out targeting Ambipom.", "opening": [["Ambipom"]]},
+          "Turn 2, send Typhlosion + Meloetta for Eruption + Hyper Voice. Use Psyshock on Blissey."
+        ]
+      },
+      {
+        "name": "Violet",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Vanilluxe"],
+        "lines": [
+          "Rock Slide + Blizzard",
+          {"condition": "Vs. Pelipper", "action": "Rock Slide + Icy Wind.", "opening": [["Pelipper"]]}
+        ]
+      },
+      {
+        "name": "Cianwood",
+        "region": "Johto",
+        "leads": ["Meloetta", "Typhlosion"],
+        "lines": [
+          "Hyper Voice + X Special",
+          "[Heal]"
+        ]
+      },
+      {
+        "name": "Azalea",
+        "region": "Johto",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          "Incinerate + Water Spout",
+          {"condition": "Vs. Scizor + Scyther or Yanmega + Butterfree", "action": "Assurance + Water Spout. Turn 2, X Special + Water Spout.", "opening": [["Scizor", "Scyther"], ["Yanmega", "Butterfree"]]}
+        ]
+      },
+      {
+        "name": "Ecruteak",
+        "region": "Johto",
+        "leads": ["Typhlosion", "Weezing"],
+        "lines": [
+          "Eruption + Assurance",
+          {"condition": "Vs. Hypno + Froslass or Gengar + Dusknoir", "action": "Eruption + Assurance. Turn 2, Eruption + X Special.", "opening": [["Hypno", "Froslass"], ["Gengar", "Dusknoir"]]},
+          {"condition": "Vs. Ariados + Hypno", "action": "Eruption + Incinerate. Turn 2, Eruption + X Special.", "opening": [["Ariados", "Hypno"]]}
+        ]
+      },
+      {
+        "name": "Blackthorn",
+        "region": "Johto",
+        "leads": ["Weezing", "Blastoise"],
+        "lines": [
+          "Explosion + Helping Hand",
+          {"condition": "Vs. Blastoise", "action": "Explosion + Fake Out targeting Blastoise.", "opening": [["Blastoise"]]},
+          "Turn 2, send Vanilluxe + Meloetta for Blizzard + Hyper Voice.",
+          "[Check Blastoise’s moves. The guide calls for Helping Hand, which is absent from the linked team.]"
+        ]
+      },
+      {
+        "name": "Mahogany",
+        "region": "Johto",
+        "leads": ["Aerodactyl", "Typhlosion"],
+        "lines": [
+          {"condition": "Vs. Walrein", "action": "X Special + Eruption. Turn 2, Sunny Day + Eruption.", "opening": [["Walrein"]]},
+          {"condition": "Vs. Froslass", "action": "Rock Slide + Eruption. Turn 2, Sunny Day + Eruption.", "opening": [["Froslass"]]}
+        ]
+      }
+    ]
   }
 }

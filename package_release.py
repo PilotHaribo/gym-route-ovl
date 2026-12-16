@@ -1,4 +1,4 @@
-"""Offline experimental packages. The existing pinned archive supplies only Runtime/."""
+"""Build release packages offline. The pinned archive supplies only Runtime/."""
 import argparse
 import hashlib
 import os

@@ -1,4 +1,4 @@
-gym-route-ovl     /     1.5.0-beta.4
+gym-route-ovl     /     2.0
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -41,13 +41,15 @@ SET UP AUTOMATIC TRACKING
     away from the location label by dragging its title bar.
 2   Choose Start or Resume on the starting items page. Press Select city
     label. Draw around the first line of your game screen. Leave room for
-    longer names. INSIDE and the channel number can stay in the box. End
+    longer names. CITY or INSIDE and the channel can stay in the box. End
     the box above the clock and weather. Esc or right-click cancels.
 3   Two matching readings advance to either of the next two distinct cities.
     This works outdoors as well as inside a gym. Other locations and blank
     labels keep your last fight on screen. The tracking button
     shows Scanning while waiting for confirmation. After six missed reads,
     Check label appears. Scanning continues and recovers automatically.
+    No INSIDE flag is required. The reader isolates the default outlined
+    lettering against scenery and falls back to grayscale for other themes.
 4   Press the tracking button to pause, or use the three-dot menu to select
     the label again. Repeat setup after moving the game window or changing
     HUD size, display scaling or monitor layout. The selected rectangle
@@ -103,7 +105,8 @@ OPPONENT LEADS (EXPERIMENTAL)
 DURING A RUN
 
 • Click the route name in the header or use the three-dot menu's Route
-  submenu. Choose Starry Dance, Prehistoric 5, 6 Pillars or 7 Hells.
+  submenu. Choose Starry Dance, Prehistoric 5, 6 Pillars, Reckless Slash
+  or 7 Hells.
   The 7 Hells submenu offers Standard and Lucky Girl Syndrome.
   Opening the app or switching routes shows the starting items.
   Lead marks the opening pair. Start begins at the first regular gym. Resume
@@ -157,7 +160,7 @@ three in addition to the 25 numbered fights. The optional RED opening and
 PI Carlos finish are reminders. The app preserves the guide's abbreviations.
 HH means Helping Hand and Plume means Lava Plume.
 
-6 PILLARS AND 7 HELLS
+6 PILLARS, RECKLESS SLASH AND 7 HELLS
 
 These routes work offline from guides.json. Open guide shows the original
 Google Doc. The three-dot menu also links to the team on PokéPaste. Each
@@ -168,6 +171,17 @@ include the three Striaton leaders. Choose their tabs manually.
 Lavaridge. The route covers 31 fights and finishes in Nacrene.
 https://docs.google.com/document/d/1Hh0miob_zZeQ2f4GqFQd1tGvUx4TeUXXp9bMePFc6XY/edit
 https://pokepast.es/ff547de2a82247c2
+
+Reckless Slash follows the 28 November 2026 guide and MCCUBICBOY's team.
+Start with Vanilluxe and Meloetta at Fortree. The route has 32 fights
+through Mahogany. Choose Grass, Fire, then Water in Striaton. Driftveil
+is optional. At gyms with only matchup-specific plays, check Opening
+options or expand Show notes. Check the last turn in Mistralton manually.
+If Weezing faints at Pewter, do Fuchsia first and use Jump for Celadon.
+The Blackthorn guide calls for Helping Hand on Blastoise. Check your team
+before starting, since that move is missing from the linked PokéPaste.
+https://docs.google.com/document/d/1HuOq1-jv5uaSsu9yc9iAURFXc2FjQK1nM3SbX2PNstk/edit?tab=t.0
+https://pokepast.es/389f88024824cc2e
 
 7 Hells / Standard (no item swap)
 DaveTheBabe's 28-fight route uses Togekiss. Start with Aerodactyl and
