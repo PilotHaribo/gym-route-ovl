@@ -1,12 +1,18 @@
-# gym-route-ovl v2.0
+# gym-route-ovl v2.0.1
+
+## Changes in 2.0.1
+
+- Starry Dance (Vee) keeps the existing route progress. Teleporting from Fuchsia to Vermilion for a heal leaves Cinnabar next. Use Jump to skip it deliberately.
+- City OCR tries a second outline mask for dim neutral and cream lettering against bright scenery. Two matching reads are still required.
+- Find City tracking beside Opponent leads. Hover the tracking button for the last reading. The bottom of the menu shows the build version.
 
 ## What changed since v1.4
 
 - Run one or two routes in the same window. Each column keeps its own progress, city and opponent selections, compact controls and previews.
-- Choose from Starry Dance, Prehistoric 5, 6 Pillars, Reckless Slash and both 7 Hells variants. Check starting items, consumables and upcoming lead pairs before travelling.
+- Choose from Starry Dance (Vee), Prehistoric 5, 6 Pillars, Reckless Slash and both 7 Hells variants. Check starting items, consumables and upcoming lead pairs before travelling.
 - Track outdoor arrivals and gym entries with two consistent reads. Only the next two distinct route cities advance the overlay. Use Jump for larger skips.
 - Highlight conditional plays by selecting one area around both opposing names. Opponent OCR is experimental. It reads names and levels and cannot verify the turn number.
-- Starry Dance checks for updates at launch when selected and on manual refresh. A late launch response leaves a started run intact.
+- Starry Dance (Vee) checks for updates at launch when selected and on manual refresh. A late launch response leaves a started run intact.
 
 Close the old version and extract the entire ZIP into a fresh folder. Keep the previous folder and back up `~/.gym-route-ovl` before upgrading. Windows includes its runtime. Linux support remains experimental. See README.txt for setup.
 
@@ -30,7 +36,7 @@ Starting items now includes a consumables checklist when the route names supplie
 
 Optional gyms use ★ in the banner, compact title, Jump menu and previews. Original guide stars remain. Hover a banner for confirmation.
 
-Local guides separate the displayed condition and action from opponent matching. Each opening group lists opponents required together, with an optional level per opponent. Any matching group qualifies. Only explicit turn2 entries enable follow-up recognition. Unmarked instructions stay manual. Starry Dance and legacy text still use the text importer. Held-item changes are recorded before or after their fight.
+Local guides separate the displayed condition and action from opponent matching. Each opening group lists opponents required together, with an optional level per opponent. Any matching group qualifies. Only explicit turn2 entries enable follow-up recognition. Unmarked instructions stay manual. Starry Dance (Vee) and legacy text still use the text importer. Held-item changes are recorded before or after their fight.
 
 Both expanded panels offer Select leads until their own opponent area is saved. Use Jump → Starting items to restart. All menus share rounded corners. Hover the app name or the Left or Right label to verify the running version.
 
@@ -38,9 +44,9 @@ Two columns is now a standard display option. Each panel keeps its own route, pr
 
 Reselect previously saved battle boxes to combine them. The menu and column transitions have an On/Off setting. See README.txt for setup. Test actual English battle labels in both positions, partial crops, switches, pause, rescan, independent panels and changed display layouts.
 
-Automatic navigation now follows the next two distinct cities. Port shortcuts are removed. Check a Teleport heal, a skipped gym, outdoor arrivals and all Striaton tabs. Verify the colored opening pairs in Up next and the shared capture reminder. Starry Dance checks at launch when selected and on manual refresh. A late launch response must leave a started run intact.
+Automatic navigation now follows the next two distinct cities. Port shortcuts are removed. Check a Teleport heal, a skipped gym, outdoor arrivals and all Striaton tabs. Verify the colored opening pairs in Up next and the shared capture reminder. Starry Dance (Vee) checks at launch when selected and on manual refresh. A late launch response must leave a started run intact.
 
-Opening checks stop after a decision. Only explicitly named follow-ups continue. Test Pewter in Prehistoric 5 and Sootopolis and Driftveil in 7 Hells Meloetta. Verify a later Starry Dance switch cannot activate a lead-only solve.
+Opening checks stop after a decision. Only explicitly named follow-ups continue. Test Pewter in Prehistoric 5 and Sootopolis and Driftveil in 7 Hells Meloetta. Verify a later Starry Dance (Vee) switch cannot activate a lead-only solve.
 
 ## Previous build 1.5.0-alpha.2
 
@@ -48,9 +54,9 @@ The [previous prerelease](https://github.com/PilotHaribo/gym-route-ovl/releases/
 
 ## Changes since 1.5.0-alpha.1
 
-- 6 Pillars and both 7 Hells variants remain available offline, alongside Starry Dance and Prehistoric 5. The bundled fixture counts are 31, 28, 31, 28 and 34 in README route order. A published route can change length.
+- 6 Pillars and both 7 Hells variants remain available offline, alongside Starry Dance (Vee) and Prehistoric 5. The bundled fixture counts are 31, 28, 31, 28 and 34 in README route order. A published route can change length.
 - Startup checks gym identity, region, text, opening moves, team and flags. Missing star and optional flags default to false, an absent note to empty text and absent prerequisites to an empty list. A note starting with Optional also marks an optional fight. Empty Prehistoric leads are intentional. Stars are guide markers.
-- Starry Dance tries the current cache, previous valid backup, legacy cache and snapshot in order. Other damaged routes are isolated. Restore the named files from this ZIP if a guide is unavailable.
+- Starry Dance (Vee) tries the current cache, previous valid backup, legacy cache and snapshot in order. Other damaged routes are isolated. Restore the named files from this ZIP if a guide is unavailable.
 - A refresh follows each saved gym by name, including individual Striaton leaders. Removing a saved gym or dropping more than a quarter of the route requires review. Cancel defers the entire change. An unsupported document layout leaves the last usable copy in place. A future sync can retry.
 - Settings fields recover independently. Only one running instance can lock the profile. A saved city box without a matching display name, size, scale and origin needs reselection. Pause before covering the label or moving the game.
 - Two matching readings confirm a location. A manual jump suppresses the previously seen city. A different confirmed city resumes navigation. Pause and resume to read the current city again.

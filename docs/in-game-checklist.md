@@ -1,4 +1,4 @@
-# In-game checks for v2.0
+# In-game checks for v2.0.1
 
 Use the extracted Windows build. Hover the title to check the version. Record the Windows display scale, game resolution, UI scale, window mode and route. Back up `%USERPROFILE%\.gym-route-ovl` before testing an upgrade. Keep the game labels visible and the overlay outside the capture boxes.
 
@@ -13,10 +13,10 @@ Use the extracted Windows build. Hover the title to check the version. Record th
 
 ## One full run
 
-- [ ] **City arrival.** Keep the complete first line in the box. On Starry Dance, fly from Olivine to Goldenrod with opponent tracking paused. Expect one advance while the label still says Goldenrod City CITY · CH 4. Enter the gym and verify that INSIDE does not trigger a second advance. Repeat for Violet with both scanners on.
-- [ ] **Outdoor backgrounds.** Wait outside on bright ground for three seconds, then walk to a darker spot. Try with opponent scans on and off. If the panel says Check label, record Last scan, the game UI scale and whether the same box succeeds indoors.
-- [ ] **Teleport and skips.** At Cianwood on the bundled Starry Dance route, heal via Teleport to Olivine. The guide should stay at Cianwood. Visit Saffron or skip it for Celadon. Either should advance. Use the actual next two distinct cities if the live guide changed. A harbour inside that window counts as a normal destination.
-- [ ] **Opening decision.** Draw one box around both English opponent names and levels. Check the highlighted line against the actual opening pair and guide. At Violet, a single Pelipper or Pidgeot match should select its line on either side. An unrelated opening should leave the default solve. A later switch must not trigger an opening-only line. Use Rescan only with the original leads visible.
+- [ ] **City arrival.** Keep the complete first line in the box. On Starry Dance (Vee), fly from Olivine to Goldenrod with opponent tracking paused. Expect one advance while the label still says Goldenrod City CITY · CH 4. Enter the gym and verify that INSIDE does not trigger a second advance. Repeat for Violet with both scanners on.
+- [ ] **Outdoor backgrounds.** Wait outside on bright ground for three seconds, then walk to a darker spot. Try with opponent scans on and off. If the panel says Check label, hover the tracking button and record the last reading, the game UI scale and whether the same box succeeds indoors.
+- [ ] **Teleport and skips.** At Cianwood on the bundled Starry Dance (Vee) route, heal via Teleport to Olivine. The guide should stay at Cianwood. Visit Saffron or skip it for Celadon. Either should advance. Use the actual next two distinct cities if the live guide changed. After Fuchsia, heal in Vermilion and verify the guide stays on Fuchsia. Go to Cinnabar, then Vermilion. Confirm both advances.
+- [ ] **Opening decision.** Draw one box around both English opponent names and levels. Check the highlighted line against the actual opening pair and guide. At Violet, a single Pelipper or Pidgeot match should select its line on either side. An unrelated opening should leave the default solve. A later switch must not trigger an opening-only line. At Lavaridge, include levels and verify that only level 85 Arcanine highlights its line. Use Rescan only with the original leads visible.
 - [ ] **Travel and navigation.** Check the colored party leads before flying and moves on arrival. Try Striaton’s three tabs, a long solve, Show notes, compact mode and scrolling near the bottom of the display. Manual navigation should stay usable throughout.
 - [ ] **Recovery.** Pause city and opponent tracking separately. Cover a capture area with the overlay, move it away, then clear and reselect the area. Watch for a false advance, stale highlight or a scanner that never recovers.
 - [ ] **Performance.** Compare responsiveness early and late in the run. Record missed cities, wrong highlights, unwanted jumps and game stutter. If performance degrades, note Task Manager CPU and memory with OCR active and paused.
@@ -25,7 +25,7 @@ Use the extracted Windows build. Hover the title to check the version. Record th
 
 - [ ] **Four areas.** Assign a city box and a battle box to each game. Try different routes and then the same route at different gyms. Move or battle in only one game. Pause, fold, rescan or close one panel. The other run must keep its own progress, highlights and areas.
 - [ ] **Restart.** Set different preview counts and positions. Close both panels, reopen and Resume. Verify both routes, saved gyms, tracking settings and selections. After a monitor change, check that invalid selections prompt for reselection.
-- [ ] **Starry Dance sync.** Launch offline with a saved route. Confirm it runs, then reconnect and refresh manually. Also start a run while the launch check is pending. A late check must leave the active run alone.
+- [ ] **Starry Dance (Vee) sync.** Launch offline with a saved route. Confirm it runs, then reconnect and refresh manually. Also start a run while the launch check is pending. A late check must leave the active run alone.
 
 ## When these encounters come up
 

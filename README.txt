@@ -1,4 +1,4 @@
-gym-route-ovl     /     2.0
+gym-route-ovl     /     2.0.1
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -50,7 +50,7 @@ SET UP AUTOMATIC TRACKING
     Check label appears. Scanning continues and recovers automatically.
     No INSIDE flag is required. The reader isolates the default outlined
     lettering against scenery and falls back to grayscale for other themes.
-4   Press the tracking button to pause, or use the three-dot menu to select
+4   Press the tracking button to pause, or use ••• → City tracking to select
     the label again. Repeat setup after moving the game window or changing
     HUD size, display scaling or monitor layout. The selected rectangle
     stays fixed on screen and tracking resumes on next startup if enabled.
@@ -60,8 +60,8 @@ SET UP AUTOMATIC TRACKING
 The first box selection each session shows a privacy reminder. After you
 accept, it covers both kinds of box and both panels until you close the app.
 
-If a city is missed, use Jump or click the city banner. Check Last scan in the
-menu for what the reader saw. Wider text, a larger game UI, more contrast or a
+If a city is missed, use Jump or click the city banner. Hover over the tracking
+button to see the last reading. A larger game UI, more contrast or a
 tighter crop can help. The reader is tuned for light English text on a darker
 background. Some German city aliases are also recognized. Short-lived popups,
 busy scenery and unusual fonts can cause missed or incorrect readings.
@@ -105,7 +105,7 @@ OPPONENT LEADS (EXPERIMENTAL)
 DURING A RUN
 
 • Click the route name in the header or use the three-dot menu's Route
-  submenu. Choose Starry Dance, Prehistoric 5, 6 Pillars, Reckless Slash
+  submenu. Choose Starry Dance (Vee), Prehistoric 5, 6 Pillars, Reckless Slash
   or 7 Hells.
   The 7 Hells submenu offers Standard and Lucky Girl Syndrome.
   Opening the app or switching routes shows the starting items.
@@ -113,7 +113,7 @@ DURING A RUN
   returns to the saved gym for that route. Choose Jump → Starting items
   to review the list mid-run. Tracking pauses while the list is open.
   The included item lists come from the guides' linked teams.
-  Starry Dance   https://pokepast.es/982e0a5290d40564
+  Starry Dance (Vee)   https://pokepast.es/982e0a5290d40564
   Prehistoric 5  https://pokepast.es/61837e2f18d99656
 • Check off Consumables as you pack. Hover an item to see which gyms
   mention it, including conditional plays. Quantities depend on the run.
@@ -121,10 +121,11 @@ DURING A RUN
   held-item changes. Each panel keeps checks separately for each route.
   Reset clears only that list. Closing the app clears all checks.
 • Teleporting to heal at a harbour outside the next two cities leaves
-  progress alone. For example, after Cianwood on Starry Dance, Olivine
+  progress alone. For example, after Cianwood on Starry Dance (Vee), Olivine
   and Vermilion are ignored. Saffron or Celadon advances the route.
-  A harbour within the next two counts as a normal gym. Pause tracking
-  for that detour. Use Jump to go back or skip more than one city.
+  After Fuchsia on this route, healing in Vermilion leaves Cinnabar next.
+  Use Jump to skip Cinnabar intentionally. For other harbour detours
+  inside the next two cities, pause tracking before teleporting.
 • Navigation stays at the top. Drag the title near the top of the screen
   for more room to expand. Only overflow below the available space scrolls.
 • Next fight and Back advance by one gym. The numbered previews jump to
@@ -147,7 +148,7 @@ DURING A RUN
   On Windows try Ctrl+Alt+Left, Ctrl+Alt+Right and Ctrl+Alt+Space from the
   game. The menu shows which shortcuts were available to register. Avoid
   conflicting display or game bindings. Restart returns to Starting items.
-• Starry Dance starts at Olivine in the bundled snapshot. The route and last
+• Starry Dance (Vee) starts at Olivine in the bundled snapshot. The route and last
   selected gym are remembered. Manual navigation suppresses the previously
   seen city until another is confirmed. Pause and resume to rescan in place.
 
@@ -203,7 +204,7 @@ https://pokepast.es/1c5d9427775213d5
 
 DATA AND PRIVACY
 
-With Starry Dance selected at startup the app checks the document once.
+With Starry Dance (Vee) selected at startup the app checks the document once.
 Starting a run before the check finishes keeps the saved guide. To check
 again, click the sync status or Refresh now. This updates both panels.
 Switching routes and opening a second panel use the current copy.
@@ -213,7 +214,7 @@ error or unsupported document format keeps the last usable route. A parsed
 snapshot is bundled for offline use. The original guide is available from the
 menu. Only the guide changes automatically. The application code is local.
 
-If an update removes a saved fight, open Review Starry Dance update.
+If an update removes a saved fight, open Review Starry Dance (Vee) update.
 Choose a replacement for each affected panel or cancel to defer the update.
 No position changes until all choices are made. Check the original guide
 if a format warning appears. Unreadable cache files fall back to the last

@@ -38,7 +38,7 @@ HEADER="#172133"
 ITEM=re.compile(r"^\w+ to (?:Choice |Life Orb|Wide Lens|Covert Cloak)")
 GUIDE_NOTICES = []
 GUIDES = load_guides(GUIDE_NOTICES)
-TITLES = {"Default": "Starry Dance", PDF_MODE: PDF_MODE, PILLARS: PILLARS, route.RECKLESS: route.RECKLESS,
+TITLES = {"Default": route.STARRY_TITLE, PDF_MODE: PDF_MODE, PILLARS: PILLARS, route.RECKLESS: route.RECKLESS,
           STANDARD: "7 Hells · Standard", LUCKY: "7 Hells · Meloetta"}
 HELLS = {STANDARD: "Standard (no item swap)", LUCKY: "Lucky Girl Syndrome (Meloetta)"}
 
@@ -1136,18 +1136,19 @@ class RoutePanel(QWidget):
                    self.host.animations is value)
         m.addSeparator()
         if self.host.pending:
-            option(m,"Review Starry Dance update…",self.host.show_notices)
-        option(m,"Select city label…",self.select)
+            option(m,f"Review {route.STARRY_TITLE} update…",self.host.show_notices)
+        tracking=m.submenu("City tracking")
+        verb="Reselect" if self.box else "Select"
+        option(tracking,f"{verb} city label…",self.select)
         if self.box:
-            option(m,"Pause city tracking" if self.enabled else "Resume city tracking",self.track)
-            option(m,"Clear city selection",self.clear_box)
+            option(tracking,"Pause city tracking" if self.enabled else "Resume city tracking",self.track)
+            option(tracking,"Clear city selection",self.clear_box)
         leads=m.submenu("Opponent leads")
         verb="Reselect" if self.opponents else "Select"
         option(leads,f"{verb} name area…",lambda:self.select(battle=True))
         if self.opponents:
             option(leads,"Pause leads" if self.leads_enabled else "Resume leads",self.toggle_leads)
             option(leads,"Clear opponent selection",self.clear_opponents)
-        if self.scan_note: info("Last scan   ·   "+self.scan_note[:38])
         if WIN:
             info(self.host.shortcut_hint(self))
         if self.host.dual:
@@ -1165,6 +1166,8 @@ class RoutePanel(QWidget):
             option(m,"Refresh now",self.refresh)
             option(m,"Open Delibird’s guide",lambda:QDesktopServices.openUrl(QUrl(URL)))
         option(m,"How to use",lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(ROOT/"README.txt"))))
+        m.addSeparator()
+        info(f"{APP_NAME} v{VERSION}")
         anchor = self.settings.mapToGlobal(QPoint(self.settings.width()-m.sizeHint().width(),
                                                  self.settings.height()+4))
         m.exec(anchor if anchored else QCursor.pos())
@@ -1183,11 +1186,13 @@ class RoutePanel(QWidget):
                 title=(town or "Scanning")+" · Pause"
         self.tracker.setAccessibleName(title)
         if check_label:
-            hint="No route city matched. Check Last scan in the menu and select just the city line above the clock."
+            hint="No route city matched. Select just the city line above the clock."
         elif self.enabled:
-            hint="Pause tracking   ·   "+self.scan_note
+            hint="Pause tracking"
         else:
             hint="Select the location text in PokeMMO" if not self.box else "Resume automatic detection"
+        if self.box and self.scan_note:
+            hint+=f"\nLast scan   ·   {self.scan_note}"
         self.tracker.setToolTip(hint)
         style="live" if self.enabled and not self.problem and not check_label else "soft"
         if self.tracker.objectName()!=style:
@@ -1202,7 +1207,7 @@ class RoutePanel(QWidget):
             self.syncbtn.setToolTip("Open " + HELLS.get(self.mode,TITLES[self.mode]) + " in Google Docs")
         else:
             self.syncbtn.setText(self.host.status)
-            self.syncbtn.setToolTip(self.host.warning or "Click to refresh Starry Dance. No automatic checks during a run.")
+            self.syncbtn.setToolTip(self.host.warning or f"Click to refresh {route.STARRY_TITLE}. No automatic checks during a run.")
         if not self.select_leads.isHidden() and self.width()<360:
             # Keep long diagnostics readable alongside both setup controls.
             available=self.width()-24-8-self.select_leads.sizeHint().width()-self.syncbtn.sizeHint().width()
@@ -1387,7 +1392,7 @@ class RoutePanel(QWidget):
             self.scan_note=self.scan_note or "No text found"
             new=self.detector.observe(town)
             if new:
-                target=destination(self.stops,self.i,new)
+                target=destination(self.stops,self.i,new,self.mode)
                 if target!=self.i:
                     try:
                         self.go(target,True)
@@ -1712,7 +1717,7 @@ class Overlay(QWidget):
 
     def update_notices(self):
         notice = (self.save_error or self.review_error or
-                  ("Review Starry Dance update" if self.pending else "") or
+                  (f"Review {route.STARRY_TITLE} update" if self.pending else "") or
                   (self.recovery[0] if self.recovery else ""))
         for panel in self.panels:
             was_hidden=panel.alert.isHidden()
@@ -1750,7 +1755,7 @@ class Overlay(QWidget):
                 self.defer_update()
                 return
         for side,old in missing.items():
-            name,ok=QInputDialog.getItem(self,"Review Starry Dance update",
+            name,ok=QInputDialog.getItem(self,f"Review {route.STARRY_TITLE} update",
                 f"{side} panel no longer has {old} in the new guide.\n"
                 "Choose a replacement or cancel to defer the whole update.",names,0,False)
             if not ok:

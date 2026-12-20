@@ -13,7 +13,8 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "2.0"
+VERSION = "2.0.1"
+STARRY_TITLE = "Starry Dance (Vee)"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"
 URL = "https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub"
@@ -330,8 +331,8 @@ def load(notices=None):
             continue
         except (OSError,ValueError):
             if notices is not None:
-                notices.append("Invalid Starry Dance data. Trying the next saved copy.")
-    raise ValueError("Starry Dance unavailable. Restore snapshot.json.")
+                notices.append(f"Invalid {STARRY_TITLE} data. Trying the next saved copy.")
+    raise ValueError(f"{STARRY_TITLE} unavailable. Restore snapshot.json.")
 
 def upcoming(stops, index, count):
     seen = {city(stops[index])}
@@ -398,9 +399,15 @@ def meloetta_item(stop):
         return "Choice Scarf"
     return "Choice Specs"
 
-def destination(stops,index,town):
+def destination(stops,index,town,mode="Default"):
     """Only the next two distinct cities can advance OCR, regardless of preview count."""
-    for i in upcoming(stops,index,2):
+    candidates=upcoming(stops,index,2)
+    # Vee's heal lands in the second upcoming city. Only suppress that
+    # specific detour while the live guide still puts Cinnabar first.
+    if (mode=="Default" and town=="Vermilion" and city(stops[index])=="Fuchsia"
+            and [city(stops[i]) for i in candidates]==["Cinnabar","Vermilion"]):
+        return index
+    for i in candidates:
         if city(stops[i])==town:
             return i
     return index
@@ -443,6 +450,9 @@ def identify(text, towns):
     if not re.fullmatch(r"[a-zA-Z015|]+(?: [a-zA-Z]+)?",text):
         return None
     raw = normalize(text)
+    # Tesseract can join the final "rn" into one glyph at larger HUD sizes.
+    if raw=="blackthom":
+        raw="blackthorn"
     allowed = set(towns)
     names = {city({"name":name}) for name in LEADERS} | allowed
     exact = {name for name in names if raw == normalize(name) or

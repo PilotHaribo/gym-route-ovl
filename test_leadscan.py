@@ -37,7 +37,7 @@ def battle_image(left,right,stacked=False,offset=0):
     return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
 
 
-def scenery(text,terrain,inside=False,offset=0,white=False):
+def scenery(text,terrain,inside=False,offset=0,white=False,shade="#efede6"):
     image=app.QImage(246,30,app.QImage.Format_RGB888)
     painter=app.QPainter(image)
     palettes=[
@@ -60,7 +60,7 @@ def scenery(text,terrain,inside=False,offset=0,white=False):
         painter.setPen(app.QColor(color))
         painter.drawText(x,y,line)
         return painter.fontMetrics().horizontalAdvance(line)
-    x=draw(5,19,text,17,"#ffffff" if white else "#efede6")
+    x=draw(5,19,text,17,"#ffffff" if white else shade)
     draw(11+x,16,("INSIDE" if inside else "CITY")+" · CH 4",13,"#ffffff" if white else "#d1d6e0")
     painter.end()
     return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
@@ -78,6 +78,15 @@ class LeadRules(unittest.TestCase):
             for invalid in ("","Route 12","Visit Violet City","Violet City + Olivine","New Mauville"):
                 self.assertIsNone(vision.recognize(scenery(invalid,terrain),towns)[0],invalid)
         self.assertIsNone(vision.recognize(scenery("Violet City",1),["Olivine"])[0])
+
+    def test_outdoor_label_color_variations(self):
+        towns=list(route.GYM_REGIONS)
+        for shade in ("#dedede","#ffefcd"):
+            for terrain in range(4):
+                for label,expected in [("Violet City","Violet"),("Mauville City","Mauville"),
+                                       ("Route 12",None),("Visit Violet City",None)]:
+                    found,text=vision.recognize(scenery(label,terrain,shade=shade),towns)
+                    self.assertEqual(found,expected,(shade,terrain,label,text))
 
     def test_reckless_slash_conditions(self):
         stops={s["name"]:s for s in app.GUIDES[route.RECKLESS]["stops"]}
@@ -303,6 +312,27 @@ class LeadPanels(WindowCase):
         city=(town,town) if town else None
         p.read.set_result(vision.ScanResult(city,readings(p.lead_scan,*names)))
         p.poll()
+
+    def test_vee_lavaridge_level_from_battle_area(self):
+        p=self.left
+        p.go(p.find("Lavaridge"))
+        for level,stacked in [("85",False),("85",True),("84",True),("86",False),("",False)]:
+            p.set_opponent_area(self.two)
+            pair=["Arcanine"+(" Lv. "+level if level else ""),"Torkoal Lv. 80"]
+            if stacked:
+                pair.reverse()
+            with patch.object(p,"frame",return_value=battle_image(*pair,stacked)):
+                for _ in range(2):
+                    p.capture()
+                    p.read.result(timeout=10)
+                    p.poll()
+            if level=="85":
+                row=p.lead_labels[p.lead_scan.line]
+                self.assertIn("Lv. 85 Arcanine",row.text())
+                self.assertIn("Helping Hand",row.text())
+                self.assertIn("✓",row.text())
+            else:
+                self.assertIsNone(p.lead_scan.line)
 
     def test_olivine_to_goldenrod_before_entering_gym(self):
         # Replay the filmed route with the CITY marker visible to Tesseract.

@@ -2,9 +2,9 @@
 
 An always-on-top gym rerun companion for PokeMMO. Follow one route or run two side by side. See the moves for the current gym and which Pokémon to put first in your party before you fly to the next one.
 
-![Independent Starry Dance and Prehistoric 5 runs](docs/two-columns.png)
+![Independent Starry Dance (Vee) and Prehistoric 5 runs](docs/two-columns.png)
 
-**[Download v2.0](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v2.0)** · Six routes, independent columns and local city tracking. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Hover the app name or a panel’s **Left** or **Right** label to check your build.
+**[Download v2.0](https://github.com/PilotHaribo/gym-route-ovl/releases/tag/v2.0)** · Six routes, independent columns and local city tracking. Opponent recognition is experimental. You can navigate manually with both OCR features turned off. Check the version at the bottom of **•••** or hover the app name or panel label.
 
 ## Get started
 
@@ -13,9 +13,9 @@ Choose your platform below or [run from source](#run-from-source). When upgradin
 - **Windows 10 or 11, x64** — Extract the full Windows ZIP and double-click `gym-route-ovl.cmd`. The portable build includes Python and the OCR engine.
 - **Linux, experimental** — Extract the Linux ZIP and run `sh start-linux.sh` from its folder. Use Python 3.12 with venv and an X11 desktop. The first launch downloads dependencies. Wayland may restrict screen capture and overlay placement.
 
-1. Pick **Starry Dance**, **Prehistoric 5**, **6 Pillars**, **Reckless Slash**, or a variant under **7 Hells** from the route menu. Check the starting items and press **Start** or **Resume**.
-2. With the game in windowed or borderless mode, click **Select city label**. Include the first line and leave space for longer names. The box can include **CITY · CH 4** outdoors or **INSIDE · CH 4** indoors. End it above the clock and weather. If **Check label** appears, look at **Last scan** in the menu. Tracking keeps trying.
-3. Keep the overlay clear of the selected area. Two matching reads advance to either of the **next two distinct cities**, indoors or outdoors. This lets you skip one gym. A harbour visited for healing only advances the guide if it is itself one of those two cities. Use **Jump** for larger skips and the three tabs to switch leaders in Striaton.
+1. Pick **Starry Dance (Vee)**, **Prehistoric 5**, **6 Pillars**, **Reckless Slash**, or a variant under **7 Hells** from the route menu. Check the starting items and press **Start** or **Resume**.
+2. With the game in windowed or borderless mode, click **Select city label**. Include the first line and leave space for longer names. The box can include **CITY · CH 4** outdoors or **INSIDE · CH 4** indoors. End it above the clock and weather. If **Check label** appears, hover the tracking button to see the last OCR reading. Tracking keeps trying.
+3. Keep the overlay clear of the selected area. Two matching reads advance to either of the **next two distinct cities**, indoors or outdoors. This lets you skip one gym. On **Starry Dance (Vee)**, healing in Vermilion after Fuchsia leaves Cinnabar next. To skip Cinnabar deliberately, select Vermilion with **Jump**. Use **Jump** for larger skips and the three tabs to switch leaders in Striaton.
 
 | Before the run | During a fight |
 | --- | --- |
@@ -61,18 +61,18 @@ Arrow keys move through the focused panel. Press **J** to open Jump. Space folds
 | Next | Right arrow | Ctrl + Alt + Right |
 | Toggle compact view | Space | Ctrl + Alt + Space |
 
-Folded panels keep tracking controls visible. **Show notes** expands the fight for warnings and conditions. Use **••• → Clear city selection** to forget a capture box. After upgrading, reselect any box without a matching display profile.
+Folded panels keep tracking controls visible. **Show notes** expands the fight for warnings and conditions. Use **••• → City tracking → Clear city selection** to forget a capture box. After upgrading, reselect any box without a matching display profile.
 
 ## Routes and data
 
-- **Starry Dance** checks [Delibird’s published guide](https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub) when selected at launch and when you click the sync status or **Refresh now**. Starting a run before the launch check finishes keeps the saved route. [Team and starting items](https://pokepast.es/982e0a5290d40564)
+- **Starry Dance (Vee)** checks [Delibird’s published guide](https://docs.google.com/document/d/e/2PACX-1vTMvXyVHj4gsPRpMyqzflq0m7Cv488AmIqfP13S4KJTVV-pc6gSm3_aao2gXHZRkVJbHoJ_iVedtdQG/pub) when selected at launch and when you click the sync status or **Refresh now**. Starting a run before the launch check finishes keeps the saved route. [Team and starting items](https://pokepast.es/982e0a5290d40564)
 - **Prehistoric 5** follows the [included PDF](Prehistoric%205.pdf) and covers 28 fights. [Team and starting items](https://pokepast.es/61837e2f18d99656)
 - **6 Pillars** follows [Potential Plus](https://docs.google.com/document/d/1Hh0miob_zZeQ2f4GqFQd1tGvUx4TeUXXp9bMePFc6XY/edit) from Lavaridge to Nacrene, with 31 fights. [Team and starting items](https://pokepast.es/ff547de2a82247c2)
 - **Reckless Slash** follows the [32-fight guide](https://docs.google.com/document/d/1HuOq1-jv5uaSsu9yc9iAURFXc2FjQK1nM3SbX2PNstk/edit?tab=t.0) from Fortree to Mahogany, including optional Driftveil. Striaton runs Grass → Fire → Water. Check Blastoise before starting. The guide calls for Helping Hand at Blackthorn, which is absent from the [linked team](https://pokepast.es/389f88024824cc2e).
 - **7 Hells → Standard (no item swap)** follows [DaveTheBabe’s guide](https://docs.google.com/document/d/14vrMW-L8blZOxYpGTrRUswsCsuwybWR00Kr1dPmxpz0/edit) with Togekiss and 28 fights. [Team and starting items](https://pokepast.es/08b181627204bba0)
 - **7 Hells → Lucky Girl Syndrome (Meloetta)** follows [Alde’s guide](https://docs.google.com/document/d/1PINJU34XcRW0hsQ5U9TPkbihCMZFkclspFo4HFHu9XE/edit?tab=t.0) with 34 fights, including five optional stops. Start at Lavaridge or choose the optional Mossdeep opener. [Team and starting items](https://pokepast.es/1c5d9427775213d5)
 
-If a Starry Dance update removes a saved gym, choose **Review Starry Dance update**. Select a replacement for each affected panel or cancel to keep the previous route and progress. Suspicious or unreadable documents never replace the working copy automatically.
+If a Starry Dance (Vee) update removes a saved gym, choose **Review Starry Dance (Vee) update**. Select a replacement for each affected panel or cancel to keep the previous route and progress. Suspicious or unreadable documents never replace the working copy automatically.
 
 Reckless Slash, 6 Pillars and both 7 Hells variants use offline copies in `guides.json`. **Open guide** opens the original document. Each panel remembers the last fight separately for every route and variant. See [the full guide](README.txt) for Meloetta’s item changes and the Excadrill moveset note.
 

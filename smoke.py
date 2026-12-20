@@ -101,7 +101,8 @@ def check_two_columns(window):
     def inspect(menu,*args):
         labels=[a.text() for a in menu.actions()]
         assert labels[0]=="Two columns" and "Starting items / restart" not in labels
-        assert "Opponent leads" in labels
+        assert "Opponent leads" in labels and "City tracking" in labels
+        assert labels[-1]==f"{app.APP_NAME} v{app.VERSION}"
     for panel,mode,y in [(left,route.LUCKY,0),(right,route.PILLARS,100)]:
         panel.choose_mode(mode)
         panel.go(panel.find("Rustboro"))

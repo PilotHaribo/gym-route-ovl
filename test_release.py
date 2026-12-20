@@ -103,6 +103,8 @@ class DataTests(unittest.TestCase):
         self.assertEqual(d.observe("Azalea"),"Azalea")
 
     def test_city_hud_suffixes(self):
+        self.assertEqual(route.identify("Blackthom City",["Blackthorn"]),"Blackthorn")
+        self.assertIsNone(route.identify("Blackthom City",["Violet"]))
         towns=list(dict.fromkeys(map(route.city,snapshot()["routes"]["Default"])))
         for label in ("Violet City INSIDE · CH 4","Violet City INSIDE -CH4",
                       "Violet City INSIDE","Violet City !NSIDE - CH4",
@@ -147,6 +149,11 @@ class DataTests(unittest.TestCase):
             self.assertEqual(route.destination(stops,5,town),5)
         self.assertEqual(route.destination(stops,5,"Saffron"),6)
         self.assertEqual(route.destination(stops,5,"Celadon"),7)
+        self.assertEqual(route.destination(stops,8,"Vermilion"),8)
+        self.assertEqual(route.destination(stops,8,"Cinnabar"),9)
+        self.assertEqual(route.destination(stops,8,"Vermilion",route.PILLARS),10)
+        rerouted=stops[:9]+stops[10:]
+        self.assertEqual(route.destination(rerouted,8,"Vermilion"),9)
         self.assertEqual(route.destination(stops,9,"Vermilion"),10)
         self.assertEqual(route.destination(stops,21,"Striaton"),22)
         self.assertEqual(route.destination(stops,21,"Opelucid"),25)
@@ -492,6 +499,17 @@ class RegressionTests(WindowCase):
                 button.click()
                 self.assertEqual(p.stops[p.i]["name"],"Striaton "+tab)
 
+    def test_vee_fuchsia_heal_does_not_skip_cinnabar(self):
+        p=self.left
+        p.go(p.find("Fuchsia"))
+        p.enabled=True
+        for town,expected in [("Vermilion","Fuchsia"),("Cinnabar","Cinnabar"),
+                              ("Vermilion","Vermilion")]:
+            reading(p,town)
+            reading(p,town)
+            self.assertEqual(p.detector.last,town)
+            self.assertEqual(route.city(p.stops[p.i]),expected)
+
     def test_missing_city_feedback_recovers(self):
         p=self.left
         p.finish_select([app.QApplication.primaryScreen().name(),0,0,180,25])
@@ -502,6 +520,7 @@ class RegressionTests(WindowCase):
         reading(p,None)
         self.assertIn("Check label",p.tracker.text())
         self.assertIn("Last scan",p.tracker.toolTip())
+        self.assertIn("synthetic",p.tracker.toolTip())
         self.assertTrue(p.enabled)
         self.assertEqual(p.i,0)
         reading(p,"Violet")

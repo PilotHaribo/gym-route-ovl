@@ -169,7 +169,7 @@ class ColumnTests(WindowCase):
         w=self.window
         menu=app.Menu(w.left).submenu("Route")
         menu.setAttribute(Qt.WA_DontShowOnScreen,True)
-        menu.addAction("Starry Dance")
+        menu.addAction(app.TITLES["Default"])
         menu.show()
         menu.fade.setCurrentTime(15)
         early=menu.grab().toImage()
@@ -201,6 +201,7 @@ class ColumnTests(WindowCase):
     def test_both_settings_menus_and_jump(self):
         for panel in self.window.panels:
             panel.forward()
+            panel.scan_note="@a"
             self.assertIn(app.VERSION,panel.brand.toolTip())
             def settings(menu,*args):
                 actions={a.text():a for a in menu.actions()}
@@ -208,19 +209,52 @@ class ColumnTests(WindowCase):
                 self.assertTrue(actions["Two columns"].isChecked())
                 self.assertFalse(any("restart" in name.lower() or "experimental" in name.lower()
                                      for name in actions))
+                self.assertFalse(any("Last scan" in name or "@a" in name for name in actions))
+                self.assertEqual(menu.actions()[-1].text(),f"{app.APP_NAME} v{app.VERSION}")
+                self.assertFalse(menu.actions()[-1].isEnabled())
+                city=actions["City tracking"].menu()
+                self.assertEqual([a.text() for a in city.actions()],["Select city label…"])
+                city.actions()[0].trigger()
                 leads=actions["Opponent leads"].menu()
                 self.assertIsInstance(leads,app.Menu)
                 self.assertEqual(leads.actions()[0].text(),"Select name area…")
                 leads.actions()[0].trigger()
             with patch.object(app.Menu,"exec",new=settings),patch.object(panel,"select") as choose:
                 panel.menu()
-                choose.assert_called_once_with(battle=True)
+                self.assertEqual(choose.call_count,2)
+                self.assertEqual(choose.call_args_list[0].kwargs,{})
+                choose.assert_called_with(battle=True)
             def jump(menu,*args):
                 self.assertEqual(menu.actions()[0].text(),"Starting items")
                 menu.actions()[0].trigger()
             with patch.object(app.Menu,"exec",new=jump):
                 panel.jump()
             self.assertTrue(panel.setup)
+
+    def test_city_submenu_only_controls_its_panel(self):
+        screen=QApplication.primaryScreen().name()
+        for panel in self.window.panels:
+            panel.forward()
+            panel.finish_select([screen,0,0,180,25])
+            panel.set_opponent_area([screen,0,40,300,60])
+        for panel in self.window.panels:
+            def select_action(text):
+                def settings(menu,*args):
+                    city=next(a.menu() for a in menu.actions() if a.text()=="City tracking")
+                    actions={a.text():a for a in city.actions()}
+                    self.assertIn("Reselect city label…",actions)
+                    actions[text].trigger()
+                with patch.object(app.Menu,"exec",new=settings):
+                    panel.menu()
+            select_action("Pause city tracking")
+            self.assertFalse(panel.enabled)
+            select_action("Resume city tracking")
+            self.assertTrue(panel.enabled)
+            select_action("Clear city selection")
+            self.assertIsNone(panel.box)
+            self.assertTrue(panel.leads_enabled)
+            if panel is self.left:
+                self.assertTrue(self.right.enabled)
 
     def test_select_leads_fits_narrow_panels(self):
         w=self.window
@@ -363,7 +397,7 @@ class ColumnTests(WindowCase):
         menu = app.Menu(self.left)
         self.left.add_routes(menu)
         self.assertEqual([a.text() for a in menu.actions()],
-                         ["Starry Dance", "Prehistoric 5", "6 Pillars", "Reckless Slash", "7 Hells"])
+                         ["Starry Dance (Vee)", "Prehistoric 5", "6 Pillars", "Reckless Slash", "7 Hells"])
         choices = menu.actions()[-1].menu().actions()
         self.assertEqual([a.text() for a in choices],
                          ["Standard (no item swap)", "Lucky Girl Syndrome (Meloetta)"])
