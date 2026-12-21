@@ -1,4 +1,9 @@
-# gym-route-ovl v2.0.2
+# gym-route-ovl v2.0.3
+
+## Changes in 2.0.3
+
+- All six routes display guide notes in the amber reminder panel below the moves, regardless of capitalization. Percentage labels such as Note (2.8%) stay with the reminder.
+- Multi-turn highlights stop before a note. In compact mode, use Show notes to read the full reminder.
 
 ## Changes in 2.0.2
 

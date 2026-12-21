@@ -161,6 +161,15 @@ class OfflineOverlay(app.Overlay):
                 assert "★" in self.left.mini_city.text()
                 self.left.toggle_fold()
                 assert route.RECKLESS in self.available and len(self.available)==6
+                self.left.choose_mode("Default")
+                castelia=self.left.find("Castelia")
+                stop=self.left.stops[castelia]
+                with patch.dict(stop,lines=[stop["lines"][0],"NOTE (2.8%): Use a potion"]):
+                    self.left.go(castelia)
+                    assert 1 not in self.left.lead_labels
+                    assert any("Note (2.8%):</b> Use a potion" in x.text()
+                               for x in self.left.scroll.widget().findChildren(app.QLabel))
+                print("Uppercase Castelia reminder passed")
                 for mode in self.available:
                     self.left.choose_mode(mode)
                     self.left.forward()

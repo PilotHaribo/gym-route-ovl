@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 STARRY_TITLE = "Starry Dance (Vee)"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"

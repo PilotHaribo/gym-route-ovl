@@ -36,6 +36,7 @@ BASE="#101623"
 PANEL="#1b2537"
 HEADER="#172133"
 ITEM=re.compile(r"^\w+ to (?:Choice |Life Orb|Wide Lens|Covert Cloak)")
+NOTE_PREFIX=re.compile(r"^note\b(?:\s*\(\d+(?:[.,]\d+)?%\))?:?",re.I)
 GUIDE_NOTICES = []
 GUIDES = load_guides(GUIDE_NOTICES)
 TITLES = {"Default": route.STARRY_TITLE, PDF_MODE: PDF_MODE, PILLARS: PILLARS, route.RECKLESS: route.RECKLESS,
@@ -48,12 +49,16 @@ def starred(stop):
 def marked(s,full=False):
     return (s["name"] if full else city(s))+(" ★" if starred(s) else "")
 
+def is_reminder(line):
+    line=line.lstrip()
+    return line.startswith(("[","RNG")) or bool(NOTE_PREFIX.match(line) or ITEM.match(line))
+
 def reminder(line,before=False):
-    raw=line.strip("[]")
+    raw=line.strip().strip("[]").strip()
     prefix="<span style='color:#a0b0c9'>Before   ·   </span>" if before else ""
-    note=re.match(r"^(Note:?)(.*)$",raw)
+    note=NOTE_PREFIX.match(raw)
     if note:
-        body="<b style='color:#ffcf82'>"+note[1]+"</b>"+escape(note[2])
+        body=f"<b style='color:{GOLD}'>{escape(note[0].capitalize())}</b>"+escape(raw[note.end():])
     elif raw.startswith("RNG"):
         body=escape(raw)
     else:
@@ -921,8 +926,8 @@ class RoutePanel(QWidget):
         notes=[]
         first=True
         for index,line in enumerate(s["lines"][1:],1):
-            if line.startswith(("[","Note","RNG")) or ITEM.match(line):
-                notes.append(line.strip("[]"))
+            if is_reminder(line):
+                notes.append(line)
                 continue
             solve=self.lead_scan.solves.get(index)
             if solve:
@@ -977,8 +982,8 @@ class RoutePanel(QWidget):
         end=scan.line+1
         match=scan.solves[scan.line]
         if not match.action:
-            while (end<len(lines) and not lines[end].startswith(("Vs.","If ","[","Note","NOTE","RNG"))
-                   and not ITEM.match(lines[end])):
+            while (end<len(lines) and not lines[end].startswith(("Vs.","If "))
+                   and not is_reminder(lines[end])):
                 end+=1
         elif end in scan.solves:
             if any(r.first==later.first for r in match.opening for later in scan.solves[end].turn2):

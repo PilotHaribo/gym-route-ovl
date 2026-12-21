@@ -722,6 +722,23 @@ class LeadPanels(WindowCase):
         self.assertEqual(self.open_window().left.opponents,[dict(box=area,display=display)])
         self.assertFalse(app.state.valid_box(area,[display]))
 
+    def test_note_ends_multi_turn_highlight(self):
+        p=self.left
+        p.set_opponent_area(self.one)
+        index=p.find("Opelucid")
+        lines=["Eruption + Blizzard","Vs. Hydreigon:","Fake Out + Explosion",
+               "nOtE: Check HP","Eruption + Hyper Voice"]
+        with patch.dict(p.stops[index],lines=lines):
+            p.go(index)
+            for _ in range(2):
+                self.submit(p,"Hydreigon")
+            self.assertIn("#183c3e",p.lead_labels[2].styleSheet())
+            self.assertNotIn(3,p.lead_labels)
+            self.assertNotIn("#183c3e",p.lead_labels[4].styleSheet())
+            p.toggle_fold()
+            self.assertIn("Fake Out",p.mini.text())
+            self.assertNotIn("Check HP",p.mini.text())
+
     def test_multi_turn_and_folded(self):
         p=self.left
         p.set_opponent_area(self.one)

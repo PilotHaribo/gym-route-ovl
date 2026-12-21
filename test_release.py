@@ -184,6 +184,42 @@ def reading(p, town):
 
 
 class RegressionTests(WindowCase):
+    def test_reminder_format_and_boundaries(self):
+        for prefix in ("Note:", "NOTE:", "note:", "nOtE:"):
+            text=app.reminder(prefix+" HP < 50% & low PP").text()
+            self.assertIn(f"color:{app.GOLD}'>Note:</b> HP &lt; 50% &amp; low PP",text)
+        before=app.reminder("[NOTE (5.4%): Check burn]",before=True).text()
+        self.assertIn("Before",before)
+        self.assertIn("Note (5.4%):</b> Check burn",before)
+        for line in ("Noteworthy", "Notebook", "Vs. Note: Switch", "Water Spout + Blizzard"):
+            self.assertFalse(app.is_reminder(line))
+        for line in ("[Heal #4]", "RNG: Check HP", "Blastoise to Choice Specs", "  NOTE: Heal"):
+            self.assertTrue(app.is_reminder(line))
+
+    def test_notes_across_routes_and_columns(self):
+        self.assertEqual(set(self.left.modes()),set(app.TITLES))
+        for n,mode in enumerate(self.left.modes()):
+            p=self.window.panels[n%2]
+            p.choose_mode(mode)
+            index=p.find("Castelia") if mode=="Default" else p.start_index
+            stop=p.stops[index]
+            lines=[stop["lines"][0],"NOTE (2.8%): If Blastoise hurt, potion after battle",
+                   "Note: Second reminder","nOtE: Third reminder"]
+            with self.subTest(mode=mode),patch.dict(stop,lines=lines,solves=()):
+                p.go(index)
+                self.assertFalse(p.lead_labels)
+                p.toggle_fold()
+                self.assertTrue(p.details.isVisibleTo(self.window))
+                self.assertNotIn("potion",p.mini.text())
+                p.details.click()
+                self.assertFalse(p.fold)
+                reminders=[x.text() for x in p.scroll.widget().findChildren(app.QLabel)
+                           if "#322b26" in x.parentWidget().styleSheet()]
+                self.assertEqual(len(reminders),3)
+                self.assertIn("Note (2.8%):</b> If Blastoise hurt, potion after battle",reminders[0])
+                self.assertIn("Note:</b> Second reminder",reminders[1])
+                self.assertIn("Note:</b> Third reminder",reminders[2])
+
     def test_settings(self):
         bad = dict(positions=None,second_panel=dict(positions=3,look=4),pos=[7],
                    alpha="bad",mode=[],look="two",box=["x"],smart=False,two_columns=True)
