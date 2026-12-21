@@ -1,9 +1,10 @@
 """One local Tesseract engine per OCR worker. No saved frames."""
 import os
+import re
 from threading import local
 from dataclasses import dataclass
 import leadscan
-from route import ROOT, identify
+from route import GYM_REGIONS, ROOT, identify
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 _worker = local()
 
@@ -106,6 +107,68 @@ def _samples(frame, battle=False):
         yield ImageOps.expand(sample,12,255)
 
 
+def _location_sample(frame):
+    """Separate the large place name from smaller HUD text after a full-line miss."""
+    from PIL import Image, ImageChops, ImageFilter, ImageOps
+    raw,width,height,stride=frame
+    gray=Image.frombytes("RGB",(width,height),raw,"raw","RGB",stride).convert("L")
+    # White letters can share the same color as the area and channel labels.
+    # Use their dark outline and different type heights instead of the tint.
+    outline=gray.filter(ImageFilter.MinFilter(5)).point(lambda v: 255 if v<130 else 0)
+    background=gray.resize((1,1),Image.Resampling.BOX).getpixel((0,0))
+    cutoff=max(230,min(240,background+45))
+    ink=ImageChops.darker(outline,gray.point(lambda v: 255 if v>=cutoff else 0))
+    if ink.histogram()[255]<64:
+        return None
+
+    def text_height(part,minimum):
+        rows=part.resize((1,height),Image.Resampling.BOX).tobytes()
+        ys=[y for y,value in enumerate(rows) if value>=minimum]
+        return ys[-1]-ys[0]+1 if ys else 0
+
+    # One stray bright pixel in a column should not split a space.
+    columns=ink.resize((width,1),Image.Resampling.BOX).tobytes()
+    gaps=bytes(value<=round(255/height) for value in columns)
+    for gap in re.finditer(b"\x01{4,}",gaps):
+        left,right=gap.span()
+        if left<32 or width-right<12:
+            continue
+        place=ink.crop((0,0,(left+right)//2,height))
+        large=text_height(place,max(1,round(510/place.width)))
+        if large<8 or left<3*large or right-left<large*.4:
+            continue
+        marker=ink.crop((right,0,min(width,right+2*large),height))
+        small=text_height(marker,32)
+        if large*.4<=small<=large*.75:
+            # Solid high-contrast strokes need less enlargement.
+            scale=min(2 if background<100 and large>=12 else 4,1800/place.width)
+            size=round(place.width*scale),round(height*scale)
+            return ImageOps.expand(ImageOps.invert(place.resize(size,Image.Resampling.LANCZOS)),12,255)
+    return None
+
+
+_CITY_WORDS={town.casefold() for town in GYM_REGIONS}
+
+
+def _read_location(api,frame,towns,readings):
+    """Only trust a complete place name and never discard a conflicting city."""
+    sample=_location_sample(frame)
+    if sample is None:
+        return None
+    api.SetImage(sample)
+    line=" ".join(api.GetUTF8Text().split())[:100]
+    if not re.fullmatch(r"[^\W\d_]+ (?:city|town|island|stadt)[.,]?",line,re.I):
+        return None
+    match=identify(line,towns)
+    if not match:
+        return None
+    for text in readings:
+        words=set(re.findall("[a-z]+",text.casefold()))
+        if (words & _CITY_WORDS)-{match.casefold()} or re.search(r"\s[+/]\s(?!CH\b)",text,re.I):
+            return None
+    return match,line
+
+
 def recognize(frame, towns):
     api = _engine()
     readings = []
@@ -116,7 +179,7 @@ def recognize(frame, towns):
         match = identify(line,towns)
         if match:
             return match, line
-    return None, max(readings,key=len)
+    return _read_location(api,frame,towns,readings) or (None,max(readings,key=len))
 
 
 def read_opponents(frame, names):

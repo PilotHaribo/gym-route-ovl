@@ -134,10 +134,16 @@ class DataTests(unittest.TestCase):
                 ("Goldenrod City CIT","Goldenrod"),
                 ("Goldenrod CityCITYCH4","Goldenrod"),
                 ("Lavaridge Town CITY · CH 1","Lavaridge"),
+                ("Lavaridge Town VILLAGE · CH 4","Lavaridge"),
+                ("Lavaridge Town VILLAGE - C","Lavaridge"),
+                ("Lavaridge Town VILL","Lavaridge"),
+                ("Goldenrod CityVILLAGE CH4","Goldenrod"),
                 ("Cinnabar Island CITY · CH 2","Cinnabar"),
                 ("Ebenholz City CITY · CH 2","Blackthorn")]:
             self.assertEqual(route.identify(label,towns),expected,label)
         for invalid in ("Visit Olivine City CITY - CH 4","Goldenrod City CITY limits",
+                        "Goldenrod City VILLAGE Olivine","Visit Goldenrod City VILLAGE",
+                        "VILLAGE · CH 4","Lavaridge Town VILLAGER","Olivine City VILLAGE - CHAT",
                         "Goldenrod City CITY Olivine City","Goldenrod City CITY - CH 4 / Olivine",
                         "Goldenrod City CITY CITY","CITY CH4","Violet City CITY CH4",
                         "Goldenrod City CITYHALL","Goldenrod City CITY - CHAT"):

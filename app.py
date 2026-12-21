@@ -1186,7 +1186,7 @@ class RoutePanel(QWidget):
                 title=(town or "Scanning")+" · Pause"
         self.tracker.setAccessibleName(title)
         if check_label:
-            hint="No route city matched. Select just the city line above the clock."
+            hint="Still scanning. No route city matched. Select just the city line above the clock."
         elif self.enabled:
             hint="Pause tracking"
         else:

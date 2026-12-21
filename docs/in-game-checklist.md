@@ -1,4 +1,4 @@
-# In-game checks for v2.0.1
+# In-game checks for v2.0.2
 
 Use the extracted Windows build. Hover the title to check the version. Record the Windows display scale, game resolution, UI scale, window mode and route. Back up `%USERPROFILE%\.gym-route-ovl` before testing an upgrade. Keep the game labels visible and the overlay outside the capture boxes.
 
@@ -12,6 +12,8 @@ Use the extracted Windows build. Hover the title to check the version. Record th
 - [ ] **Game focus.** With PokeMMO focused, try Ctrl+Alt+Left, Right and Space. Add Shift for the right panel. Confirm only the intended panel moves or folds, with no unwanted game or display action. Verify Back, Next and Jump still work with tracking paused.
 
 ## One full run
+
+- [ ] **Kanto outdoor arrivals.** Follow Starry Dance (Vee) from Saffron to Celadon to Fuchsia. Stay outside each gym for several seconds. Check whether each city advances before entry. Record the area marker, last scan and label box size on a miss. Repeat at Lavaridge with VILLAGE visible and verify entering the gym does not advance twice.
 
 - [ ] **City arrival.** Keep the complete first line in the box. On Starry Dance (Vee), fly from Olivine to Goldenrod with opponent tracking paused. Expect one advance while the label still says Goldenrod City CITY · CH 4. Enter the gym and verify that INSIDE does not trigger a second advance. Repeat for Violet with both scanners on.
 - [ ] **Outdoor backgrounds.** Wait outside on bright ground for three seconds, then walk to a darker spot. Try with opponent scans on and off. If the panel says Check label, hover the tracking button and record the last reading, the game UI scale and whether the same box succeeds indoors.

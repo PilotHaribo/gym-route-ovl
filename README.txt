@@ -1,4 +1,4 @@
-gym-route-ovl     /     2.0.1
+gym-route-ovl     /     2.0.2
 A desktop companion for PokeMMO gym reruns.
 
 START
@@ -41,13 +41,14 @@ SET UP AUTOMATIC TRACKING
     away from the location label by dragging its title bar.
 2   Choose Start or Resume on the starting items page. Press Select city
     label. Draw around the first line of your game screen. Leave room for
-    longer names. CITY or INSIDE and the channel can stay in the box. End
+    longer names. CITY, VILLAGE, INSIDE and the channel can stay. End
     the box above the clock and weather. Esc or right-click cancels.
 3   Two matching readings advance to either of the next two distinct cities.
     This works outdoors as well as inside a gym. Other locations and blank
     labels keep your last fight on screen. The tracking button
     shows Scanning while waiting for confirmation. After six missed reads,
-    Check label appears. Scanning continues and recovers automatically.
+    Check label appears. The reader keeps trying every 550 ms. Pause is
+    the button action. Hover for the last reading before entering the gym.
     No INSIDE flag is required. The reader isolates the default outlined
     lettering against scenery and falls back to grayscale for other themes.
 4   Press the tracking button to pause, or use ••• → City tracking to select

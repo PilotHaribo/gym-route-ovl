@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 APP_NAME = "gym-route-ovl"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 STARRY_TITLE = "Starry Dance (Vee)"
 HOME = Path.home() / ("." + APP_NAME)
 LEGACY_HOME = Path.home() / ".starryroute"
@@ -422,15 +422,16 @@ _CHANNEL = re.compile(
     r"ch(?:annel)?\.?\s*#?\d{1,2}$",re.I)
 _INDOOR = re.compile(r"\s+[i1!|]ns[i1|]de(?:[\s|:.;-]+c(?:h\s?[a-z]?|[a-z])?)?$",re.I)
 # Outdoors the location type follows the actual place name, e.g.
-# "Goldenrod City CITY · CH 4". The smaller type can touch the name or
+# "Goldenrod City CITY · CH 4" or "Lavaridge Town VILLAGE · CH 4".
+# The smaller type can touch the name or
 # be clipped. Only consume it after a complete location suffix.
 _OUTDOOR = re.compile(
-    r"\b(city|town|island|stadt)\s*(?:[c<][i1l!|']t[yv]|cit?|town)"
+    r"\b(city|town|island|stadt)\s*(?:[c<][i1l!|']t[yv]|cit?|town|v[i1l]llage)"
     r"(?:[\s|:.;~-]+ch?)?$",re.I)
 # A crop wide enough for Blackthorn can cut through INSIDE in shorter cities.
 # The final clipped glyph may be misread. Require an explicit location suffix.
 _CLIPPED_INDICATOR = re.compile(
-    r"\b(city|town|island|stadt)\s+(?:[i1!|]n|[!|1][a-z]|[i1!|]ns(?:[i1|]d?[a-z]?)?|ch?)$",re.I)
+    r"\b(city|town|island|stadt)\s+(?:[i1!|]n|[!|1][a-z]|[i1!|]ns(?:[i1|]d?[a-z]?)?|ch?|v[i1l](?:l|ll|lla|llag)?)$",re.I)
 
 
 def identify(text, towns):

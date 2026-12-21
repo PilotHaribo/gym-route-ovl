@@ -37,7 +37,7 @@ def battle_image(left,right,stacked=False,offset=0):
     return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
 
 
-def scenery(text,terrain,inside=False,offset=0,white=False,shade="#efede6"):
+def scenery(text,terrain,inside=False,offset=0,white=False,shade="#efede6",marker="CITY"):
     image=app.QImage(246,30,app.QImage.Format_RGB888)
     painter=app.QPainter(image)
     palettes=[
@@ -61,7 +61,7 @@ def scenery(text,terrain,inside=False,offset=0,white=False,shade="#efede6"):
         painter.drawText(x,y,line)
         return painter.fontMetrics().horizontalAdvance(line)
     x=draw(5,19,text,17,"#ffffff" if white else shade)
-    draw(11+x,16,("INSIDE" if inside else "CITY")+" · CH 4",13,"#ffffff" if white else "#d1d6e0")
+    draw(11+x,16,("INSIDE" if inside else marker)+" · CH 4",13,"#ffffff" if white else "#d1d6e0")
     painter.end()
     return bytes(image.constBits()),image.width(),image.height(),image.bytesPerLine()
 
@@ -78,6 +78,17 @@ class LeadRules(unittest.TestCase):
             for invalid in ("","Route 12","Visit Violet City","Violet City + Olivine","New Mauville"):
                 self.assertIsNone(vision.recognize(scenery(invalid,terrain),towns)[0],invalid)
         self.assertIsNone(vision.recognize(scenery("Violet City",1),["Olivine"])[0])
+
+    def test_smaller_marker_with_unreadable_channel(self):
+        towns=list(route.GYM_REGIONS)
+        for label,expected in [("Saffron City","Saffron"),("Celadon City","Celadon"),
+                               ("Fuchsia City","Fuchsia"),("Lavaridge Town","Lavaridge"),
+                               ("Violet City + Olivine",None),("Violet City INSIDE Olivine",None),
+                               ("Visit Violet City",None),("Mau...",None),("Route 12",None)]:
+            raw,_,_,stride=scenery(label,4,white=True,marker="VIZAGE")
+            f=(raw[:stride*29],209,29,stride)
+            found,text=vision.recognize(f,towns)
+            self.assertEqual(found,expected,(label,text))
 
     def test_outdoor_label_color_variations(self):
         towns=list(route.GYM_REGIONS)
@@ -333,6 +344,26 @@ class LeadPanels(WindowCase):
                 self.assertIn("✓",row.text())
             else:
                 self.assertIsNone(p.lead_scan.line)
+
+    def test_vee_saffron_celadon_fuchsia_outdoors(self):
+        p=self.left
+        p.go(p.find("Saffron"))
+        p.finish_select([self.one[0],11,32,209,29])
+        for expected in ("Celadon","Fuchsia"):
+            before=p.i
+            for attempt in range(8):
+                label="Route 7" if attempt<6 else expected+" City"
+                raw,_,_,stride=scenery(label,4,white=True,marker="VILLAGE")
+                with patch.object(p,"frame",return_value=(raw[:stride*29],209,29,stride)):
+                    p.capture()
+                    p.read.result(timeout=10)
+                    p.poll()
+                if attempt==5:
+                    self.assertIn("Check label",p.tracker.text())
+                    self.assertIn("Still scanning",p.tracker.toolTip())
+                if attempt<7:
+                    self.assertEqual(p.i,before)
+            self.assertEqual(route.city(p.stops[p.i]),expected,p.scan_note)
 
     def test_olivine_to_goldenrod_before_entering_gym(self):
         # Replay the filmed route with the CITY marker visible to Tesseract.

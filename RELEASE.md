@@ -1,4 +1,9 @@
-# gym-route-ovl v2.0.1
+# gym-route-ovl v2.0.2
+
+## Changes in 2.0.2
+
+- City tracking recognizes the outdoor VILLAGE marker and retries the larger place name when the smaller area or channel text interferes. Two matching reads are still required.
+- Hover Check label to see the last reading. The reader continues scanning while this warning is visible.
 
 ## Changes in 2.0.1
 

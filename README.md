@@ -14,7 +14,7 @@ Choose your platform below or [run from source](#run-from-source). When upgradin
 - **Linux, experimental** — Extract the Linux ZIP and run `sh start-linux.sh` from its folder. Use Python 3.12 with venv and an X11 desktop. The first launch downloads dependencies. Wayland may restrict screen capture and overlay placement.
 
 1. Pick **Starry Dance (Vee)**, **Prehistoric 5**, **6 Pillars**, **Reckless Slash**, or a variant under **7 Hells** from the route menu. Check the starting items and press **Start** or **Resume**.
-2. With the game in windowed or borderless mode, click **Select city label**. Include the first line and leave space for longer names. The box can include **CITY · CH 4** outdoors or **INSIDE · CH 4** indoors. End it above the clock and weather. If **Check label** appears, hover the tracking button to see the last OCR reading. Tracking keeps trying.
+2. With the game in windowed or borderless mode, click **Select city label**. Include the first line and leave space for longer names. The box can include **CITY · CH 4** or **VILLAGE · CH 4** outdoors and **INSIDE · CH 4** indoors. End it above the clock and weather. If **Check label** appears, hover the tracking button to see the last OCR reading. Tracking keeps trying.
 3. Keep the overlay clear of the selected area. Two matching reads advance to either of the **next two distinct cities**, indoors or outdoors. This lets you skip one gym. On **Starry Dance (Vee)**, healing in Vermilion after Fuchsia leaves Cinnabar next. To skip Cinnabar deliberately, select Vermilion with **Jump**. Use **Jump** for larger skips and the three tabs to switch leaders in Striaton.
 
 | Before the run | During a fight |
